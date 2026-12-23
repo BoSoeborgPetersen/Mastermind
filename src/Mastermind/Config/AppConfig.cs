@@ -10,5 +10,5 @@ public class AppConfig(IConfiguration _configuration)
     public List<Color> AnswerColors { get; } = GetColors(_configuration, nameof(AnswerColors));
 
     private static List<Color> GetColors(IConfiguration configuration, string key) =>
-        configuration.GetRequiredSection(key).Get<List<string>>().ConvertAll(s => s.ToColor());
+        [.. configuration.GetRequiredSection(key).Get<List<string>>()!.Select(s => s.ToColor())];
 }

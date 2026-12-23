@@ -6,7 +6,7 @@ public partial class BidFieldVM(AppConfig _appConfig, int _index) : ObservableRe
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Color))]
     [NotifyPropertyChangedFor(nameof(BorderColor))]
-    int value;
+    public partial int Value { get; set; }
 
     public SolidColorBrush Color => new(_appConfig.FieldColors[Value]);
     public SolidColorBrush BorderColor => new(_appConfig.BorderColors[Value]);

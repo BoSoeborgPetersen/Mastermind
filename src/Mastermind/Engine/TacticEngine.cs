@@ -21,8 +21,8 @@ public class TacticEngine(AppConfig _appConfig, Random _rand)
 
         foreach (var f in activeBid.Fields.Where(x => gb.Solution.Fields[x.Index].Value != x.Value))
         {
-            BidFieldVM match = gb.Solution.Fields.Find(y => !usedPositions.Contains(y.Index) && y.Value == f.Value);
-            if (match != null)
+            BidFieldVM? match = gb.Solution.Fields.Find(y => !usedPositions.Contains(y.Index) && y.Value == f.Value);
+            if (match is not null)
             {
                 activeAnswer.Fields[c++].Value = 1;
                 usedPositions.Add(match.Index);
@@ -39,10 +39,9 @@ public class TacticEngine(AppConfig _appConfig, Random _rand)
     {
         // Cover the solution again before it is changed.
         gb.IsSolved = gb.IsFailed = false;
-        gb.Solution ??= new BidVM(_appConfig, false, -1);
         gb.Solution.Fields.ForEach(f => f.Value = _rand.Next(_appConfig.ColorCount));
-        gb.Bids = Enumerable.Range(0, _appConfig.RowCount).Select(i => new BidVM(_appConfig, i == _appConfig.RowCount - 1, _appConfig.RowCount - i)).ToList();
-        gb.Answers = Enumerable.Range(0, _appConfig.RowCount).Select(_ => new AnswerVM(_appConfig)).ToList();
+        gb.Bids = [.. Enumerable.Range(0, _appConfig.RowCount).Select(i => new BidVM(_appConfig, i == _appConfig.RowCount - 1, _appConfig.RowCount - i))];
+        gb.Answers = [.. Enumerable.Range(0, _appConfig.RowCount).Select(_ => new AnswerVM(_appConfig))];
         ActiveBidIndex = _appConfig.RowCount - 1;
     }
 }

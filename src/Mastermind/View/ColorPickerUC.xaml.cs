@@ -2,7 +2,7 @@
 
 public sealed partial class ColorPickerUC : UserControl
 {
-    public ColorPickerVM VM { get; set; }
+    public ColorPickerVM VM { get; set; } = null!;
 
     public ColorPickerUC()
     {

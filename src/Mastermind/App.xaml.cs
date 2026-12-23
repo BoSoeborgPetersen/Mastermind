@@ -3,7 +3,7 @@
 public partial class App : Application
 {
     private readonly IServiceProvider services = ConfigureServices();
-    private Window window;
+    private Window? window;
 
     public App() => InitializeComponent();
 
@@ -14,7 +14,7 @@ public partial class App : Application
             .AddJsonFile("appsettings.json", optional: false)
             .Build())
         .AddSingleton<AppConfig>()
-        .AddSingleton<Random>()
+        .AddSingleton(Random.Shared)
         .AddSingleton<TacticEngine>()
         .AddSingleton<GameBoardVM>()
         .AddSingleton<ColorPickerVM>()

@@ -8,7 +8,7 @@
             <Image Source="/Image/Restart.png" Width="120" Height="120"/>
         </Button>
         <Grid Grid.Column="1" Margin="10, 20" HorizontalAlignment="Left">
-            <v:BidUC VM="{x:Bind VM.Solution, Mode=OneWay}"/>
+            <v:BidUC VM="{x:Bind VM.Solution}"/>
             <Border Background="SaddleBrown" Visibility="{x:Bind VM.GameInProgress, Mode=OneWay}" Margin="0, 0, 60, 0">
                 <TextBlock Text="MasterMind" FontSize="30" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
