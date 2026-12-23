@@ -11,28 +11,23 @@ public class TacticEngine(AppConfig _appConfig, Random _rand)
         BidVM activeBid = gb.Bids[ActiveBidIndex];
         AnswerVM activeAnswer = gb.Answers[ActiveBidIndex];
 
-        List<int> usedPositions = [];
-        int c = 0;
-        foreach (var f in activeBid.Fields.Where(x => gb.Solution.Fields[x.Index].Value == x.Value))
-        {
-            activeAnswer.Fields[c++].Value = 2;
-            usedPositions.Add(f.Index);
-        }
-
-        foreach (var f in activeBid.Fields.Where(x => gb.Solution.Fields[x.Index].Value != x.Value))
-        {
-            BidFieldVM? match = gb.Solution.Fields.Find(y => !usedPositions.Contains(y.Index) && y.Value == f.Value);
-            if (match is not null)
-            {
-                activeAnswer.Fields[c++].Value = 1;
-                usedPositions.Add(match.Index);
-            }
-        }
+        var (black, white) = Score(activeBid.Fields.Select(f => f.Value), gb.Solution.Fields.Select(f => f.Value));
+        for (int i = 0; i < black + white; i++) activeAnswer.Fields[i].Value = i < black ? 2 : 1;
 
         activeBid.IsCurrent = false;
-        if (activeAnswer.Fields.All(x => x.Value == 2)) gb.IsSolved = true;
+        if (black == _appConfig.FieldCount) gb.IsSolved = true;
         else if (ActiveBidIndex == 0) gb.IsFailed = true;
         else gb.Bids[--ActiveBidIndex].IsCurrent = true;
+    }
+
+    /// <summary>Black = correct color and position, white = correct color in the wrong position.</summary>
+    internal static (int Black, int White) Score(IEnumerable<int> bid, IEnumerable<int> solution)
+    {
+        var pairs = bid.Zip(solution, (b, s) => (Bid: b, Solution: s)).ToList();
+        var misses = pairs.Where(p => p.Bid != p.Solution).ToList();
+        // Remove uses up each solution color as it is matched, so that repeated colors aren't counted twice.
+        List<int> unmatched = [.. misses.Select(p => p.Solution)];
+        return (pairs.Count - misses.Count, misses.Count(p => unmatched.Remove(p.Bid)));
     }
 
     public void New(GameBoardVM gb)
