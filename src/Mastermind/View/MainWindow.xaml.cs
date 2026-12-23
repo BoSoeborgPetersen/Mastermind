@@ -8,5 +8,6 @@ public sealed partial class MainWindow : Window
     {
         VM = vm;
         InitializeComponent();
+        (AppWindow.Presenter as OverlappedPresenter)?.Maximize();
     }
 }
