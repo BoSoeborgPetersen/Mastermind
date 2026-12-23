@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+
+	<!--
+    The game logic is compiled from source instead of referencing the app, because the WinUI types it
+    uses only work inside a running WinUI app. WinUIStandIns.cs replaces those few types.
+  -->
+	<ItemGroup>
+		<Compile Include="..\Mastermind\Config\**\*.cs" LinkBase="App\Config" />
+		<Compile Include="..\Mastermind\Engine\**\*.cs" LinkBase="App\Engine" />
+		<Compile Include="..\Mastermind\ViewModel\**\*.cs" LinkBase="App\ViewModel" />
+		<None Include="..\Mastermind\appsettings.json" Link="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="Mastermind.Config" />
+		<Using Include="Mastermind.Engine" />
+		<Using Include="Mastermind.ViewModel" />
+		<Using Include="Mastermind.ViewModel.Messages" />
+		<Using Include="CommunityToolkit.Mvvm.ComponentModel" />
+		<Using Include="CommunityToolkit.Mvvm.Input" />
+		<Using Include="CommunityToolkit.Mvvm.Messaging" />
+		<Using Include="CommunityToolkit.Mvvm.Messaging.Messages" />
+		<Using Include="CommunityToolkit.WinUI.Helpers" />
+		<Using Include="Microsoft.Extensions.Configuration" />
+		<Using Include="Microsoft.UI.Xaml.Media" />
+		<Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+		<Using Include="System.Diagnostics" />
+		<Using Include="Windows.UI" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.1" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.1" />
+		<PackageReference Include="MSTest" Version="4.5.3" />
+	</ItemGroup>
+</Project>
