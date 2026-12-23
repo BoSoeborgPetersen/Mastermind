@@ -28,7 +28,12 @@ public partial class GameBoardVM : ObservableRecipient, IRecipient<BidConfirmed>
         IsActive = true;
     }
 
-    public void New() => tacticEngine.New(this);
+    [RelayCommand]
+    private void New()
+    {
+        tacticEngine.New(this);
+        Messenger.Send(new GameStarted());
+    }
 
     public void Receive(BidConfirmed message) => tacticEngine.ProcessRow(this);
 }

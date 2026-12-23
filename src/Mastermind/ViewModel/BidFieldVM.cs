@@ -12,5 +12,6 @@ public partial class BidFieldVM(AppConfig _appConfig, int _index) : ObservableRe
     public SolidColorBrush BorderColor => new(_appConfig.BorderColors[Value]);
     public int Index => _index;
 
-    public void Selected() => Messenger.Send(new ShowColorPicker(this));
+    [RelayCommand]
+    private void Select() => Messenger.Send(new ShowColorPicker(this));
 }

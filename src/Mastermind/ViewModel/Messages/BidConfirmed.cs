@@ -1,3 +1,3 @@
 ﻿namespace Mastermind.ViewModel.Messages;
 
-public class BidConfirmed() : ValueChangedMessage<int>(0);
+public class BidConfirmed;

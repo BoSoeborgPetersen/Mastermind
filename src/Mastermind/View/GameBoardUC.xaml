@@ -4,7 +4,9 @@
     xmlns:v="using:Mastermind.View"
     xmlns:vm="using:Mastermind.ViewModel">
     <Grid ColumnDefinitions="*, *" RowDefinitions="auto, 40, *" Background="Sienna">
-        <Image Source="/Image/Restart.png" PointerReleased="{x:Bind VM.New}" Width="120" Height="120"/>
+        <Button Style="{StaticResource PlainButtonStyle}" Command="{x:Bind VM.NewCommand}" AutomationProperties.Name="New game">
+            <Image Source="/Image/Restart.png" Width="120" Height="120"/>
+        </Button>
         <Grid Grid.Column="1" Margin="10, 20" HorizontalAlignment="Left">
             <v:BidUC VM="{x:Bind VM.Solution, Mode=OneWay}"/>
             <Border Background="SaddleBrown" Visibility="{x:Bind VM.GameInProgress, Mode=OneWay}" Margin="0, 0, 60, 0">

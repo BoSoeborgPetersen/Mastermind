@@ -1,7 +1,8 @@
 ﻿<Window x:Class="Mastermind.View.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:v="using:Mastermind.View">
+    xmlns:v="using:Mastermind.View"
+    Title="Mastermind">
     <Grid x:Name="Root" ColumnDefinitions="*, auto, 80, *">
         <Grid.Background>
             <ImageBrush ImageSource="/Image/Table.jpg"/>
@@ -11,14 +12,14 @@
         <v:ColorPickerUC Grid.Column="2" VM="{x:Bind VM.ColorPicker}" Visibility="{x:Bind VM.ColorPicker.Show, Mode=OneWay}" VerticalAlignment="Center"/>
         <Grid Grid.Column="3">
             <Image Source="/Image/Notepad.png" MaxWidth="500" Margin="20" VerticalAlignment="Bottom" />
-            <StackPanel Grid.Column="3" Margin="85, 0, 10, 40" Padding="10, 40, 0, 100" MaxWidth="391" Background="Cornsilk" VerticalAlignment="Bottom">
+            <StackPanel Margin="85, 0, 10, 40" Padding="10, 40, 0, 100" MaxWidth="391" Background="Cornsilk" VerticalAlignment="Bottom">
                 <TextBlock Foreground="Black" FontSize="20" TextWrapping="Wrap">
                 <Bold>Mastermind</Bold> is a game about determining the color combination of the code. <LineBreak/>
-                (which includes missing and reoccuring colors).<LineBreak/><LineBreak/>
+                (which includes missing and reoccurring colors).<LineBreak/><LineBreak/>
                 The game works by:<LineBreak/>
                 1. Pick a hole in the active row (starting from the bottom).<LineBreak/>
                 2. Choose a color in the color picker, which is now visible to the right.<LineBreak/>
-                3. Confirm your choice, with the green check mark<LineBreak/><LineBreak/>
+                3. Confirm your choice, with the green check mark.<LineBreak/><LineBreak/>
                 Helper pins (left side):<LineBreak/>
                 - Black pin: Correct color and position.<LineBreak/>
                 - White pin: Correct color, wrong position.

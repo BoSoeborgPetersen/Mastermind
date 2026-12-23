@@ -1,23 +1,14 @@
 ﻿namespace Mastermind.Config;
 
-public class AppConfig
+public class AppConfig(IConfiguration _configuration)
 {
-    private readonly IConfigurationRoot _configurationRoot;
-
-    public AppConfig()
-    {
-        _configurationRoot = new ConfigurationBuilder()
-            .SetBasePath(Package.Current.InstalledLocation.Path)
-            .AddJsonFile("appsettings.json", optional: false).Build();
-    }
-
-    public int FieldCount => GetInt();
+    public int FieldCount { get; } = _configuration.GetValue<int>(nameof(FieldCount));
+    public int RowCount { get; } = _configuration.GetValue<int>(nameof(RowCount));
     public int ColorCount => FieldColors.Count;
-    public int RowCount => GetInt();
-    public List<Color> FieldColors => GetSectionOfColors();
-    public List<Color> BorderColors => GetSectionOfColors();
-    public List<Color> AnswerColors => GetSectionOfColors();
+    public List<Color> FieldColors { get; } = GetColors(_configuration, nameof(FieldColors));
+    public List<Color> BorderColors { get; } = GetColors(_configuration, nameof(BorderColors));
+    public List<Color> AnswerColors { get; } = GetColors(_configuration, nameof(AnswerColors));
 
-    List<Color> GetSectionOfColors([CallerMemberName] string key = "") => _configurationRoot.GetSection(key).Get<List<string>>().ConvertAll(s => s.ToColor());
-    int GetInt([CallerMemberName] string key = "") => _configurationRoot.GetValue<int>(key);
+    private static List<Color> GetColors(IConfiguration configuration, string key) =>
+        configuration.GetRequiredSection(key).Get<List<string>>().ConvertAll(s => s.ToColor());
 }
