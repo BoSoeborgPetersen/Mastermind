@@ -27,6 +27,7 @@
 		<Using Include="CommunityToolkit.WinUI.Helpers" />
 		<Using Include="Microsoft.Extensions.Configuration" />
 		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.UI.Windowing" />
 		<Using Include="Microsoft.UI.Xaml" />
 		<Using Include="Microsoft.UI.Xaml.Controls" />
 		<Using Include="Microsoft.UI.Xaml.Media" />
