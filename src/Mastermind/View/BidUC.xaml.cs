@@ -2,7 +2,7 @@
 
 public sealed partial class BidUC : UserControl
 {
-    public BidVM VM { get; set; }
+    public BidVM VM { get; set; } = null!;
 
     public BidUC()
     {

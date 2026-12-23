@@ -6,10 +6,12 @@
         <ItemsControl ItemsSource="{x:Bind VM.ColorOptions}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ColorPickerFieldVM">
-                    <Grid Margin="10" PointerReleased="{x:Bind Selected}">
-                        <Ellipse Width="20" Height="20" Fill="Black"/>
-                        <Ellipse Width="40" Height="40" StrokeThickness="2" Stroke="{x:Bind BorderColor}" Fill="{x:Bind Color}"/>
-                    </Grid>
+                    <Button Style="{StaticResource PlainButtonStyle}" Command="{x:Bind SelectCommand}" AutomationProperties.Name="Color">
+                        <Grid Margin="10">
+                            <Ellipse Width="20" Height="20" Fill="Black"/>
+                            <Ellipse Width="40" Height="40" StrokeThickness="2" Stroke="{x:Bind BorderColor}" Fill="{x:Bind Color}"/>
+                        </Grid>
+                    </Button>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>

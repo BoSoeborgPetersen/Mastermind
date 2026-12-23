@@ -6,10 +6,12 @@
         <ItemsControl ItemsSource="{x:Bind VM.Fields, Mode=OneWay}" IsEnabled="{x:Bind VM.IsCurrent, Mode=OneWay}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:BidFieldVM">
-                    <Grid PointerReleased="{x:Bind Selected}">
-                        <Ellipse Width="20" Height="20" Fill="Black" Margin="10"/>
-                        <Ellipse Width="40" Height="40" Margin="10" StrokeThickness="2" Stroke="{x:Bind BorderColor, Mode=OneWay}" Fill="{x:Bind Color, Mode=OneWay}"/>
-                    </Grid>
+                    <Button Style="{StaticResource PlainButtonStyle}" Command="{x:Bind SelectCommand}" AutomationProperties.Name="Pick color">
+                        <Grid>
+                            <Ellipse Width="20" Height="20" Fill="Black" Margin="10"/>
+                            <Ellipse Width="40" Height="40" Margin="10" StrokeThickness="2" Stroke="{x:Bind BorderColor, Mode=OneWay}" Fill="{x:Bind Color, Mode=OneWay}"/>
+                        </Grid>
+                    </Button>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
             <ItemsControl.ItemsPanel>
@@ -21,7 +23,9 @@
         <Grid Grid.Column="1" Width="60">
             <TextBlock Text="{x:Bind VM.Number}" FontSize="46" FontWeight="Bold" Foreground="SaddleBrown" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             <Border Background="Sienna" Visibility="{x:Bind VM.IsCurrent, Mode=OneWay}">
-                <Image Source="/Image/CheckMark.png" PointerReleased="{x:Bind VM.BidConfirmed}" Width="60" Height="60"/>
+                <Button Style="{StaticResource PlainButtonStyle}" Command="{x:Bind VM.ConfirmCommand}" AutomationProperties.Name="Confirm row">
+                    <Image Source="/Image/CheckMark.png" Width="60" Height="60"/>
+                </Button>
             </Border>
         </Grid>
     </Grid>

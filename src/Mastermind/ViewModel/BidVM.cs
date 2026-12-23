@@ -1,15 +1,13 @@
 ﻿namespace Mastermind.ViewModel;
 
-public partial class BidVM(AppConfig appConfig, bool _isCurrent, int _number) : ObservableRecipient
+public partial class BidVM(AppConfig _appConfig, bool _isCurrent, int _number) : ObservableRecipient
 {
-    public List<BidFieldVM> Fields { get; init; } = Enumerable.Range(0, appConfig.FieldCount).Select(i => new BidFieldVM(appConfig, i) { IsActive = true }).ToList();
-    public int Number { get; init; } = _number;
+    public List<BidFieldVM> Fields { get; } = [.. Enumerable.Range(0, _appConfig.FieldCount).Select(i => new BidFieldVM(_appConfig, i))];
+    public int Number { get; } = _number;
     [ObservableProperty]
-    private bool isCurrent = _isCurrent;
+    [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
+    public partial bool IsCurrent { get; set; } = _isCurrent;
 
-    public void BidConfirmed()
-    {
-        IsCurrent = false;
-        Messenger.Send(new BidConfirmed());
-    }
+    [RelayCommand(CanExecute = nameof(IsCurrent))]
+    private void Confirm() => Messenger.Send(new BidConfirmed());
 }

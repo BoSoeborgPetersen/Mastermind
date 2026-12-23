@@ -2,7 +2,7 @@
 
 public sealed partial class GameBoardUC : UserControl
 {
-    public GameBoardVM VM { get; set; }
+    public GameBoardVM VM { get; set; } = null!;
 
     public GameBoardUC()
     {

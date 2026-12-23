@@ -2,35 +2,29 @@
 
 public partial class App : Application
 {
-    public App()
-    {
-        IoC();
-        InitializeComponent();
-    }
+    private readonly IServiceProvider services = ConfigureServices();
+    private Window? window;
 
-    private static void IoC() => Ioc.Default.ConfigureServices(
-            new ServiceCollection()
-                .AddSingleton<AppConfig>()
-                .AddSingleton<Random>()
-                .AddSingleton<TacticEngine>()
-                .AddTransient<MainVM>()
-                .AddTransient<GameBoardVM>()
-                .AddTransient<BidVM>()
-                .AddTransient<BidFieldVM>()
-                .AddTransient<AnswerVM>()
-                .AddTransient<AnswerFieldVM>()
-                .AddTransient<ColorPickerVM>()
-                .AddTransient<ColorPickerFieldVM>()
-                .BuildServiceProvider());
+    public App() => InitializeComponent();
+
+    private static ServiceProvider ConfigureServices() => new ServiceCollection()
+        // AppContext.BaseDirectory also works when running unpackaged, where Package.Current throws.
+        .AddSingleton<IConfiguration>(_ => new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: false)
+            .Build())
+        .AddSingleton<AppConfig>()
+        .AddSingleton(Random.Shared)
+        .AddSingleton<TacticEngine>()
+        .AddSingleton<GameBoardVM>()
+        .AddSingleton<ColorPickerVM>()
+        .AddSingleton<MainVM>()
+        .AddSingleton<MainWindow>()
+        .BuildServiceProvider();
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        m_window = new MainWindow()
-        {
-            VM = Ioc.Default.GetService<MainVM>()
-        };
-        m_window.Activate();
+        window = services.GetRequiredService<MainWindow>();
+        window.Activate();
     }
-
-    private Window m_window;
 }

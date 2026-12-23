@@ -4,31 +4,36 @@ public partial class GameBoardVM : ObservableRecipient, IRecipient<BidConfirmed>
 {
     private readonly TacticEngine tacticEngine;
 
+    public BidVM Solution { get; }
     [ObservableProperty]
-    private BidVM solution;
+    public partial List<AnswerVM> Answers { get; set; } = [];
     [ObservableProperty]
-    private List<AnswerVM> answers;
-    [ObservableProperty]
-    private List<BidVM> bids;
+    public partial List<BidVM> Bids { get; set; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(GameInProgress))]
-    private bool isSolved;
+    public partial bool IsSolved { get; set; }
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(GameInProgress))]
-    private bool isFailed;
+    public partial bool IsFailed { get; set; }
     public bool GameInProgress => !IsSolved && !IsFailed;
 
-    public GameBoardVM(TacticEngine _tacticEngine)
+    public GameBoardVM(AppConfig appConfig, TacticEngine _tacticEngine)
     {
         tacticEngine = _tacticEngine;
+        Solution = new BidVM(appConfig, false, -1);
 
         New();
 
         IsActive = true;
     }
 
-    public void New() => tacticEngine.New(this);
+    [RelayCommand]
+    private void New()
+    {
+        tacticEngine.New(this);
+        Messenger.Send(new GameStarted());
+    }
 
     public void Receive(BidConfirmed message) => tacticEngine.ProcessRow(this);
 }
