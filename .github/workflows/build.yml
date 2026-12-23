@@ -36,32 +36,19 @@ jobs:
       - name: Build unpackaged app
         run: dotnet build src/Mastermind -c Debug -r win-x64 -p:Platform=x64 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true
 
-      - name: Start app
+      - name: Play a test game
         run: |
           $exe = Get-ChildItem src/Mastermind/bin/x64/Debug -Recurse -Filter Mastermind.exe | Select-Object -First 1
-          $app = Start-Process $exe.FullName -WorkingDirectory $env:RUNNER_TEMP -PassThru
-          $deadline = (Get-Date).AddSeconds(60)
-          do { Start-Sleep 1; $app.Refresh() } until ($app.HasExited -or $app.MainWindowHandle -ne 0 -or (Get-Date) -gt $deadline)
-          Start-Sleep 5
-          $app.Refresh()
+          dotnet run src/PlayGame/PlayGame.cs -- $exe.FullName "$env:RUNNER_TEMP/screenshots"
 
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = [System.Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
-          [System.Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-          $bitmap.Save("$env:RUNNER_TEMP/screenshot.png")
+      - name: Show application errors
+        if: failure()
+        run: Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2 } -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List ProviderName, Message
 
-          if ($app.HasExited) {
-            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2 } -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List ProviderName, Message
-            throw "The app exited with code $($app.ExitCode)."
-          }
-          if ($app.MainWindowTitle -ne 'Mastermind') { throw "Unexpected window title: '$($app.MainWindowTitle)'." }
-          Stop-Process $app
-
-      - name: Upload screenshot
+      - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: screenshot
-          path: ${{ runner.temp }}/screenshot.png
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots
           if-no-files-found: ignore

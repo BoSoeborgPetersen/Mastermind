@@ -1,0 +1,237 @@
+#:property TargetFramework=net11.0-windows
+#:property UseWPF=true
+#:property UseWindowsForms=true
+#:property PublishAot=false
+#:property Nullable=enable
+
+// Plays Mastermind through its real window: finds the buttons with UI Automation, clicks them with the
+// mouse, and reads the pegs from the screen. Plays one game to a win and one to a loss.
+//
+// Usage: dotnet run src/PlayGame/PlayGame.cs -- <path to Mastermind.exe> <screenshot folder>
+// Don't use the mouse while it runs.
+
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows.Automation;
+
+SetProcessDpiAwarenessContext(-4); // Per monitor, so that UI Automation, mouse and screenshots use the same pixels.
+Directory.CreateDirectory(args[1]);
+
+using Process app = Process.Start(new ProcessStartInfo(Path.GetFullPath(args[0])) { WorkingDirectory = Path.GetTempPath() })!;
+try
+{
+    WaitFor("the window to open", () => { app.Refresh(); return app.MainWindowHandle != 0; }, seconds: 60);
+    AutomationElement window = AutomationElement.FromHandle(app.MainWindowHandle);
+    Check(app.MainWindowTitle == "Mastermind", $"the window title is '{app.MainWindowTitle}'");
+    WaitFor("the board to appear", () => ActiveRow().Count == 4);
+    SetForegroundWindow(app.MainWindowHandle);
+    Thread.Sleep(1000);
+    Save("1-start");
+
+    double firstRow = ActiveRowY();
+    Check(!PickerIsOpen(), "the color picker is closed at the start");
+
+    Click(ActiveRow()[0]);
+    WaitFor("the color picker to open", PickerIsOpen);
+    Check(Find("Color").Count == 7, "the color picker shows 7 colors");
+    Thread.Sleep(300);
+    Save("2-color-picker");
+    Click(Find("New game").Single());
+    WaitFor("restarting to close the color picker", () => !PickerIsOpen());
+
+    Click(ActiveRow()[0]);
+    WaitFor("the color picker to open again", PickerIsOpen);
+    Click(Find("Confirm row").Single());
+    WaitFor("confirming to close the color picker", () => !PickerIsOpen());
+
+    Win(firstRow);
+    Lose(firstRow);
+
+    app.Refresh();
+    Check(!app.HasExited, "the app is still running");
+    Console.WriteLine("Played a won and a lost game without problems.");
+    return 0;
+
+    void Win(double firstRow)
+    {
+        StartNewGame(firstRow);
+        // Always guess the first code that fits all answers so far. From 0012 this needs at most 9 guesses.
+        List<int[]> candidates = [.. from i in Enumerable.Range(0, 7 * 7 * 7 * 7) select new[] { i / 343, i / 49 % 7, i / 7 % 7, i % 7 }];
+        int[] guess = [0, 0, 1, 2];
+        for (int row = 1; ; row++)
+        {
+            Check(row <= 10, "the code is solved within 10 rows");
+            string answer = Play(guess);
+            Console.WriteLine($"  Row {row}: {string.Join(' ', guess.Select(c => (Peg)c))} -> {answer}");
+            if (answer == "2222") break;
+            candidates.RemoveAll(c => Score(c, guess) != answer);
+            Check(candidates.Count > 0, "the answers are consistent");
+            guess = candidates[0];
+        }
+        WaitFor("'Solved' to appear", () => Find("Solved").Count == 1);
+        Thread.Sleep(300);
+        Save("3-solved");
+        CheckGameOver();
+        Check(Find("Not solved").Count == 0, "'Not solved' is not shown");
+        Check(SolutionPegs().SequenceEqual(guess), "the revealed solution is the winning guess");
+    }
+
+    void Lose(double firstRow)
+    {
+        StartNewGame(firstRow);
+        // A code can consist of four empty holes, so start over in the rare case that this solves it.
+        for (int row = 1; row <= 10; row++)
+        {
+            if (Play([0, 0, 0, 0]) != "2222") continue;
+            StartNewGame(firstRow);
+            row = 0;
+        }
+        WaitFor("'Not solved' to appear", () => Find("Not solved").Count == 1);
+        Thread.Sleep(300);
+        Save("4-not-solved");
+        CheckGameOver();
+        Check(Find("Solved").Count == 0, "'Solved' is not shown");
+        Check(SolutionPegs().Any(p => p != 0), "the solution is revealed");
+    }
+
+    void StartNewGame(double firstRow)
+    {
+        Click(Find("New game").Single());
+        WaitFor("the new game to start", () => ActiveRow().Count == 4 && ActiveRowY() == firstRow
+            && Find("Solved").Count == 0 && Find("Not solved").Count == 0);
+        Thread.Sleep(300);
+        Check(ActiveRow().All(b => ReadPeg(b) == 0), "the first row is empty in a new game");
+    }
+
+    // Fills and confirms the active row, and returns its answer pins: 2 = black, 1 = white, 0 = none.
+    string Play(int[] colors)
+    {
+        List<AutomationElement> row = ActiveRow();
+        for (int i = 0; i < colors.Length; i++)
+        {
+            if (colors[i] == 0) continue;
+            Click(row[i]);
+            WaitFor("the color picker to open", PickerIsOpen);
+            Click(Find("Color")[colors[i]]);
+            WaitFor("the color picker to close", () => !PickerIsOpen());
+            WaitFor($"hole {i + 1} to become {(Peg)colors[i]}", () => ReadPeg(row[i]) == colors[i]);
+        }
+
+        double y = ActiveRowY();
+        Click(Find("Confirm row").Single());
+        WaitFor("the row to be confirmed", () => ActiveRow().Count == 0 || ActiveRowY() < y);
+        Thread.Sleep(300);
+        return ReadAnswer(row[0]);
+    }
+
+    void CheckGameOver()
+    {
+        Check(ActiveRow().Count == 0, "no holes can be picked after the game");
+        Check(Find("Confirm row").Count == 0, "no row can be confirmed after the game");
+    }
+
+    // Elements that aren't shown aren't found.
+    List<AutomationElement> Find(string name) =>
+        [.. window.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, name)).Cast<AutomationElement>()
+            .Where(e => !e.Current.BoundingRectangle.IsEmpty)
+            .OrderBy(e => e.Current.BoundingRectangle.Y).ThenBy(e => e.Current.BoundingRectangle.X)];
+
+    List<AutomationElement> ActiveRow() => [.. Find("Pick color").Where(e => e.Current.IsEnabled)];
+    double ActiveRowY() => ActiveRow().FirstOrDefault()?.Current.BoundingRectangle.Y ?? 0;
+    bool PickerIsOpen() => Find("Color").Count > 0;
+    List<int> SolutionPegs() => [.. Find("Pick color").Take(4).Select(ReadPeg)];
+}
+catch (Exception e)
+{
+    Save("failed");
+    app.Refresh();
+    Console.Error.WriteLine(app.HasExited ? $"FAILED: the app exited with code {app.ExitCode}. {e.Message}" : $"FAILED: {e.Message}");
+    return 1;
+}
+finally
+{
+    if (!app.HasExited) app.Kill();
+}
+
+static string Score(int[] a, int[] b)
+{
+    int black = a.Zip(b).Count(p => p.First == p.Second);
+    int total = Enumerable.Range(0, 7).Sum(c => Math.Min(a.Count(x => x == c), b.Count(x => x == c)));
+    return new string('2', black) + new string('1', total - black) + new string('0', 4 - total);
+}
+
+// A hole button is 60 units wide, with a 40 unit peg around a 20 unit hole. The pixel between the edges of those shows the peg.
+static int ReadPeg(AutomationElement hole)
+{
+    var r = hole.Current.BoundingRectangle;
+    return (int)ReadColor(r.X + r.Width / 2, r.Y + r.Height / 2 + r.Width / 60 * 14);
+}
+
+// The 4 answer pins are 30 units apart, left of the holes. They are 20 units wide, around a 10 unit hole.
+static string ReadAnswer(AutomationElement firstHole)
+{
+    var r = firstHole.Current.BoundingRectangle;
+    double unit = r.Width / 60;
+    return string.Concat(Enumerable.Range(0, 4).Select(i => ReadColor(r.X + (30 - 140 + 30 * i) * unit, r.Y + r.Height / 2 + 7 * unit) switch
+    {
+        Peg.Empty => 0,
+        Peg.White => 1,
+        Peg.Black => 2,
+        var peg => throw new InvalidOperationException($"answer pin {i + 1} is {peg}"),
+    }));
+}
+
+static Peg ReadColor(double x, double y)
+{
+    using Bitmap pixel = new(1, 1);
+    using (Graphics g = Graphics.FromImage(pixel)) g.CopyFromScreen((int)Math.Round(x), (int)Math.Round(y), 0, 0, pixel.Size);
+    Color c = pixel.GetPixel(0, 0);
+    // Same order as FieldColors in appsettings.json. An empty hole shows the board (sienna).
+    Color[] pegs = [Color.Sienna, Color.White, Color.Black, Color.Green, Color.Blue, Color.Red, Color.Yellow];
+    return (Peg)Enumerable.Range(0, pegs.Length).MinBy(i => Math.Pow(c.R - pegs[i].R, 2) + Math.Pow(c.G - pegs[i].G, 2) + Math.Pow(c.B - pegs[i].B, 2));
+}
+
+static void Click(AutomationElement element)
+{
+    var r = element.Current.BoundingRectangle;
+    SetCursorPos((int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2));
+    Thread.Sleep(50);
+    mouse_event(LeftDown, 0, 0, 0, 0);
+    Thread.Sleep(50);
+    mouse_event(LeftUp, 0, 0, 0, 0);
+}
+
+static void WaitFor(string what, Func<bool> condition, int seconds = 10)
+{
+    Stopwatch time = Stopwatch.StartNew();
+    while (!condition())
+    {
+        if (time.Elapsed.TotalSeconds > seconds) throw new TimeoutException($"timed out waiting for {what}");
+        Thread.Sleep(100);
+    }
+}
+
+static void Check(bool ok, string what)
+{
+    if (!ok) throw new InvalidOperationException($"expected: {what}");
+    Console.WriteLine($"ok: {what}");
+}
+
+void Save(string name)
+{
+    Rectangle screen = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
+    using Bitmap bitmap = new(screen.Width, screen.Height);
+    using (Graphics g = Graphics.FromImage(bitmap)) g.CopyFromScreen(screen.Location, Point.Empty, screen.Size);
+    bitmap.Save(Path.Combine(args[1], name + ".png"));
+}
+
+[DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(nint context);
+[DllImport("user32.dll")] static extern bool SetForegroundWindow(nint window);
+[DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] static extern void mouse_event(uint flags, int x, int y, int data, nint extraInfo);
+
+enum Peg { Empty, White, Black, Green, Blue, Red, Yellow }
+
+partial class Program { const uint LeftDown = 2, LeftUp = 4; }
