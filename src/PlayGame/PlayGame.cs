@@ -92,7 +92,6 @@ try
         Thread.Sleep(1200);
         Save(otherRules ? "5-solved-with-other-rules" : "3-solved");
         CheckGameOver();
-        Thread.Sleep(5000); // The confetti falls in front of the solution.
         Check(SolutionPegs().SequenceEqual(guess), "the revealed solution is the winning guess");
     }
 
@@ -148,6 +147,12 @@ try
         play();
         WaitFor("the row to be confirmed", () => ActiveRow().Count == 0 || ActiveRowY() < y);
         Thread.Sleep(300);
+        if (Status().StartsWith("Solved in "))
+        {
+            Thread.Sleep(900);
+            Save("confetti");
+            Thread.Sleep(5000); // It falls in front of the pins and the solution.
+        }
         return ReadAnswer(check.X + check.Width / 2, check.Y + check.Height / 2, row[0].Current.BoundingRectangle.Width / 60, fieldCount);
     }
 
