@@ -15,45 +15,12 @@
 	</PropertyGroup>
 	
 	<ItemGroup>
-		<Using Include="Mastermind.Config" />
-		<Using Include="Mastermind.Engine" />
-		<Using Include="Mastermind.View" />
-		<Using Include="Mastermind.ViewModel" />
-		<Using Include="Mastermind.ViewModel.Messages" />
-		<Using Include="CommunityToolkit.Mvvm.ComponentModel" />
-		<Using Include="CommunityToolkit.Mvvm.Input" />
-		<Using Include="CommunityToolkit.Mvvm.Messaging" />
-		<Using Include="CommunityToolkit.Mvvm.Messaging.Messages" />
-		<Using Include="CommunityToolkit.WinUI.Helpers" />
-		<Using Include="Microsoft.Extensions.Configuration" />
-		<Using Include="Microsoft.Extensions.DependencyInjection" />
-		<Using Include="Microsoft.UI.Windowing" />
-		<Using Include="Microsoft.UI.Xaml" />
-		<Using Include="Microsoft.UI.Xaml.Controls" />
-		<Using Include="Microsoft.UI.Xaml.Media" />
-		<Using Include="System.Diagnostics" />
-		<Using Include="Windows.UI" />
-	</ItemGroup>
-	
-	<ItemGroup>
 		<Content Include="Assets\*.png" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<Content Include="Image\*.png" CopyToOutputDirectory="PreserveNewest" />
-		<Content Include="Image\*.jpg" CopyToOutputDirectory="PreserveNewest" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<Content Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Image\*.*;appsettings.json" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-		<PackageReference Include="CommunityToolkit.WinUI.Helpers" Version="8.3.261208" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.1" />
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.1" />
 		<PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
 		<PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
 		<PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />

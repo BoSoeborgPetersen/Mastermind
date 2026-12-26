@@ -1,22 +1,14 @@
-// Minimal replacements for the WinUI types used by the view models.
-
-namespace Windows.UI
-{
-    public readonly record struct Color(string Name);
-}
+﻿// Minimal replacements for the WinUI types used by the view models.
 
 namespace Microsoft.UI.Xaml.Media
 {
-    public class SolidColorBrush(Color color)
-    {
-        public Color Color { get; } = color;
-    }
+    public record Brush(string Name);
 }
 
-namespace CommunityToolkit.WinUI.Helpers
+namespace Microsoft.UI.Xaml.Markup
 {
-    public static class ColorHelper
+    public static class XamlBindingHelper
     {
-        public static Color ToColor(this string name) => new(name);
+        public static object ConvertValue(Type type, object value) => new Media.Brush((string)value);
     }
 }
