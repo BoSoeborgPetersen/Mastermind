@@ -4,7 +4,8 @@
 #:property PublishAot=false
 
 // Plays Mastermind through its real window: finds the buttons with UI Automation, clicks them with the
-// mouse, and reads the pegs from the screen. Plays one game to a win and one to a loss.
+// mouse, and reads the pegs from the screen. Plays one game to a win and one to a loss with the mouse,
+// and one to a win with the keyboard, without repeated colors and empty holes.
 //
 // The board size is read from the appsettings.json next to Mastermind.exe.
 //
@@ -17,6 +18,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows.Automation;
+using System.Windows.Forms;
 
 SetProcessDpiAwarenessContext(-4); // Per monitor, so that UI Automation, mouse and screenshots use the same pixels.
 Directory.CreateDirectory(args[1]);
@@ -39,51 +41,58 @@ try
     Save("1-start");
 
     double firstRow = ActiveRowY();
-    Check(!PickerIsOpen(), "the color picker is closed at the start");
+    Check(Colors().Count == 7, "there are 7 colors");
 
-    Click(ActiveRow()[0]);
-    WaitFor("the color picker to open", PickerIsOpen);
-    Check(Find("Color").Count == 7, "the color picker shows 7 colors");
+    Click(ActiveRow()[2]);
+    Click(Colors()[5]);
+    WaitFor("the clicked hole to be filled", () => ReadPeg(ActiveRow()[2]) == 5);
+    Check(ActiveRow()[2].Current.Name == "Hole 3: crimson", "a screen reader can tell what is in the hole");
+    Click(Colors()[6]);
+    WaitFor("the next hole to be filled", () => ReadPeg(ActiveRow()[3]) == 6);
     Thread.Sleep(300);
-    Save("2-color-picker");
-    Click(Find("New game").Single());
-    WaitFor("restarting to close the color picker", () => !PickerIsOpen());
-
-    Click(ActiveRow()[0]);
-    WaitFor("the color picker to open again", PickerIsOpen);
-    Click(Find("Confirm row").Single());
-    WaitFor("confirming to close the color picker", () => !PickerIsOpen());
+    Save("2-picking");
 
     Win(firstRow);
     Lose(firstRow);
 
+    Click(Find("Colors can repeat").First());
+    Click(Find("Holes can be empty").First());
+    WaitFor("the other rules to start a new game, where an empty row can't be confirmed",
+        () => ActiveRowY() == firstRow && FindCheckButton() is [var check] && !check.Current.IsEnabled);
+    Win(firstRow, otherRules: true);
+
     app.Refresh();
     Check(!app.HasExited, "the app is still running");
-    Console.WriteLine("Played a won and a lost game without problems.");
+    Console.WriteLine("Played all games without problems.");
     return 0;
 
-    void Win(double firstRow)
+    void Win(double firstRow, bool otherRules = false)
     {
         StartNewGame(firstRow);
         // Always guess the first code that fits all answers so far. With 4 fields this needs at most 9 guesses, and with 6 rarely more than 10.
         List<int[]> candidates = [[]];
         for (int i = 0; i < fieldCount; i++) candidates = [.. from code in candidates from color in Enumerable.Range(0, 7) select (int[])[.. code, color]];
         int[] guess = [.. Enumerable.Range(0, fieldCount).Select(i => Math.Max(0, i - fieldCount / 2 + 1))];
+        if (otherRules)
+        {
+            candidates.RemoveAll(c => c.Contains(0) || c.Distinct().Count() < fieldCount);
+            guess = candidates[0];
+        }
         for (int row = 1; ; row++)
         {
             Check(row <= rowCount, $"the code is solved within {rowCount} rows");
-            string answer = Play(guess);
+            string answer = otherRules ? PlayWithKeyboard(guess) : Play(guess);
             Console.WriteLine($"  Row {row}: {string.Join(' ', guess.Select(c => (Peg)c))} -> {answer}");
             if (answer == solved) break;
             candidates.RemoveAll(c => Score(c, guess) != answer);
             Check(candidates.Count > 0, "the answers are consistent");
             guess = candidates[0];
         }
-        WaitFor("'Solved' to appear", () => Find("Solved").Count == 1);
-        Thread.Sleep(300);
-        Save("3-solved");
+        WaitFor("the game to be won", () => Status().StartsWith("Solved in "));
+        Thread.Sleep(1200);
+        Save(otherRules ? "5-solved-with-other-rules" : "3-solved");
         CheckGameOver();
-        Check(Find("Not solved").Count == 0, "'Not solved' is not shown");
+        Thread.Sleep(5000); // The confetti falls in front of the solution.
         Check(SolutionPegs().SequenceEqual(guess), "the revealed solution is the winning guess");
     }
 
@@ -97,60 +106,76 @@ try
             StartNewGame(firstRow);
             row = 0;
         }
-        WaitFor("'Not solved' to appear", () => Find("Not solved").Count == 1);
-        Thread.Sleep(300);
+        WaitFor("the game to be lost", () => Status().StartsWith("Not solved"));
+        Thread.Sleep(1200);
         Save("4-not-solved");
         CheckGameOver();
-        Check(Find("Solved").Count == 0, "'Solved' is not shown");
         Check(SolutionPegs().Any(p => p != 0), "the solution is revealed");
     }
 
     void StartNewGame(double firstRow)
     {
         Click(Find("New game").Single());
-        WaitFor("the new game to start", () => ActiveRow().Count == fieldCount && ActiveRowY() == firstRow
-            && Find("Solved").Count == 0 && Find("Not solved").Count == 0);
+        WaitFor("the new game to start", () => ActiveRow().Count == fieldCount && ActiveRowY() == firstRow && Status() == $"Guess 1 of {rowCount}");
         Thread.Sleep(300);
         Check(ActiveRow().All(b => ReadPeg(b) == 0), "the first row is empty in a new game");
     }
 
     // Fills and confirms the active row, and returns its answer pins: 2 = black, 1 = white, 0 = none.
-    string Play(int[] colors)
+    string Play(int[] colors) => PlayRow(colors, () =>
+    {
+        // The next hole is selected after each color.
+        foreach (int color in colors) Click(Colors()[color]);
+        WaitForPegs(colors);
+        Click(FindCheckButton().Single());
+        SetCursorPos(0, 0); // So that no tooltip covers the pegs.
+    });
+
+    string PlayWithKeyboard(int[] colors) => PlayRow(colors, () =>
+    {
+        Press(Keys.D1);
+        Press(Keys.Back);
+        foreach (int color in colors) Press(Keys.D0 + color);
+        WaitForPegs(colors);
+        Press(Keys.Enter);
+    });
+
+    string PlayRow(int[] colors, Action play)
     {
         List<AutomationElement> row = ActiveRow();
-        for (int i = 0; i < colors.Length; i++)
-        {
-            if (colors[i] == 0) continue;
-            Click(row[i]);
-            WaitFor("the color picker to open", PickerIsOpen);
-            Click(Find("Color")[colors[i]]);
-            WaitFor("the color picker to close", () => !PickerIsOpen());
-            WaitFor($"hole {i + 1} to become {(Peg)colors[i]}", () => ReadPeg(row[i]) == colors[i]);
-        }
-
         double y = ActiveRowY();
-        Click(Find("Confirm row").Single());
+        var check = FindCheckButton().Single().Current.BoundingRectangle; // The pins appear in the same place.
+        play();
         WaitFor("the row to be confirmed", () => ActiveRow().Count == 0 || ActiveRowY() < y);
         Thread.Sleep(300);
-        return ReadAnswer(row[0], fieldCount);
+        return ReadAnswer(check.X + check.Width / 2, check.Y + check.Height / 2, row[0].Current.BoundingRectangle.Width / 60, fieldCount);
     }
+
+    void WaitForPegs(int[] colors) => WaitFor("the row to be filled", () => ActiveRow().Select(ReadPeg).SequenceEqual(colors));
 
     void CheckGameOver()
     {
         Check(ActiveRow().Count == 0, "no holes can be picked after the game");
-        Check(Find("Confirm row").Count == 0, "no row can be confirmed after the game");
+        Check(FindCheckButton().Count == 0, "no row can be confirmed after the game");
+        Check(Find("Play again").Count > 0, "the game can be played again");
     }
 
+    List<AutomationElement> Find(string name) => FindBy(AutomationElement.NameProperty, name);
+    List<AutomationElement> FindId(string id) => FindBy(AutomationElement.AutomationIdProperty, id);
+
     // Elements that aren't shown aren't found.
-    List<AutomationElement> Find(string name) =>
-        [.. window.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, name)).Cast<AutomationElement>()
+    List<AutomationElement> FindBy(AutomationProperty property, string value) =>
+        [.. window.FindAll(TreeScope.Descendants, new PropertyCondition(property, value)).Cast<AutomationElement>()
             .Where(e => !e.Current.BoundingRectangle.IsEmpty)
             .OrderBy(e => e.Current.BoundingRectangle.Y).ThenBy(e => e.Current.BoundingRectangle.X)];
 
-    List<AutomationElement> ActiveRow() => [.. Find("Pick color").Where(e => e.Current.IsEnabled)];
+    List<AutomationElement> FindCheckButton() => Find("Check the guess");
+    // Only sorted from left to right, because the one below the mouse is bigger, so it starts higher.
+    List<AutomationElement> Colors() => [.. FindId("Color").OrderBy(e => e.Current.BoundingRectangle.X)];
+    List<AutomationElement> ActiveRow() => [.. FindId("Hole").Where(e => e.Current.IsEnabled).OrderBy(e => e.Current.BoundingRectangle.X)];
     double ActiveRowY() => ActiveRow().FirstOrDefault()?.Current.BoundingRectangle.Y ?? 0;
-    bool PickerIsOpen() => Find("Color").Count > 0;
-    List<int> SolutionPegs() => [.. Find("Pick color").Take(fieldCount).Select(ReadPeg)];
+    string Status() => FindId("Status").Single().Current.Name;
+    List<int> SolutionPegs() => [.. FindId("Hole").Take(fieldCount).Select(e => ReadPegOn(Color.FromArgb(38, 23, 13), e))];
 }
 catch (Exception e)
 {
@@ -181,35 +206,42 @@ static string Score(int[] a, int[] b)
     return new string('2', black) + new string('1', total - black) + new string('0', a.Length - total);
 }
 
-// A hole button is 60 units wide, with a 40 unit peg around a 20 unit hole. The pixel between the edges of those shows the peg.
-static int ReadPeg(AutomationElement hole)
+static int ReadPeg(AutomationElement hole) => ReadPegOn(Color.FromArgb(86, 58, 37), hole);
+
+// A hole button is 60 units wide, with a 44 unit peg around a 20 unit hole. The pixel between the edges of those shows the peg, or the board.
+static int ReadPegOn(Color board, AutomationElement hole)
 {
     var r = hole.Current.BoundingRectangle;
-    return (int)ReadColor(r.X + r.Width / 2, r.Y + r.Height / 2 + r.Width / 60 * 14);
+    return (int)ReadColor(r.X + r.Width / 2, r.Y + r.Height / 2 + r.Width / 60 * 14, board);
 }
 
-// The answer pins are 30 units apart, ending 4 units left of the holes. They are 20 units wide, around a 10 unit hole.
-static string ReadAnswer(AutomationElement firstHole, int count)
-{
-    var r = firstHole.Current.BoundingRectangle;
-    double unit = r.Width / 60;
-    return string.Concat(Enumerable.Range(0, count).Select(i => ReadColor(r.X + (30 * (i - count) + 11) * unit, r.Y + r.Height / 2 + 7 * unit) switch
+// The answer pins are in two rows, 25 units apart, and fill one column at a time. They are 20 units wide, around an 8 unit hole.
+static string ReadAnswer(double centerX, double centerY, double unit, int count) =>
+    string.Concat(Enumerable.Range(0, count).Select(i => ReadColor(
+        centerX + (i / 2 - ((count + 1) / 2 - 1) / 2.0) * 25 * unit, centerY + ((i % 2 - 0.5) * 25 + 6.5) * unit, Color.FromArgb(70, 42, 24)) switch
     {
         Peg.Empty => 0,
         Peg.White => 1,
         Peg.Black => 2,
         var peg => throw new InvalidOperationException($"answer pin {i + 1} is {peg}"),
     }));
-}
 
-static Peg ReadColor(double x, double y)
+static Peg ReadColor(double x, double y, Color board)
 {
     using Bitmap pixel = new(1, 1);
     using (Graphics g = Graphics.FromImage(pixel)) g.CopyFromScreen((int)Math.Round(x), (int)Math.Round(y), 0, 0, pixel.Size);
     Color c = pixel.GetPixel(0, 0);
-    // Same order as FieldColors in appsettings.json. An empty hole shows the board (sienna).
-    Color[] pegs = [Color.Sienna, Color.White, Color.Black, Color.Green, Color.Blue, Color.Red, Color.Yellow];
+    // Same order as FieldColors in appsettings.json. Pegs are a bit darker at the bottom.
+    Color[] pegs = [board, Color.FromArgb(206, 206, 206), Color.Black, Color.FromArgb(28, 112, 28), Color.FromArgb(54, 86, 184), Color.FromArgb(180, 16, 49), Color.FromArgb(211, 178, 0)];
     return (Peg)Enumerable.Range(0, pegs.Length).MinBy(i => Math.Pow(c.R - pegs[i].R, 2) + Math.Pow(c.G - pegs[i].G, 2) + Math.Pow(c.B - pegs[i].B, 2));
+}
+
+static void Press(Keys key)
+{
+    keybd_event((byte)key, 0, 0, 0);
+    Thread.Sleep(30);
+    keybd_event((byte)key, 0, KeyUp, 0);
+    Thread.Sleep(30);
 }
 
 static void Click(AutomationElement element)
@@ -240,7 +272,7 @@ static void Check(bool ok, string what)
 
 void Save(string name)
 {
-    Rectangle screen = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
+    Rectangle screen = Screen.PrimaryScreen!.Bounds;
     using Bitmap bitmap = new(screen.Width, screen.Height);
     using (Graphics g = Graphics.FromImage(bitmap)) g.CopyFromScreen(screen.Location, Point.Empty, screen.Size);
     bitmap.Save(Path.Combine(args[1], name + ".png"));
@@ -250,7 +282,8 @@ void Save(string name)
 [DllImport("user32.dll")] static extern bool SetForegroundWindow(nint window);
 [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] static extern void mouse_event(uint flags, int x, int y, int data, nint extraInfo);
+[DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, nint extraInfo);
 
 enum Peg { Empty, White, Black, Green, Blue, Red, Yellow }
 
-partial class Program { const uint LeftDown = 2, LeftUp = 4; }
+partial class Program { const uint LeftDown = 2, LeftUp = 4, KeyUp = 2; }
