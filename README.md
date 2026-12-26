@@ -33,4 +33,4 @@ The game itself is in `Mastermind.Core`, which doesn't depend on Windows, so its
 dotnet test src/Mastermind.Tests
 ```
 
-The number of rows, fields and colors can be changed in `src/Mastermind/appsettings.json`.
+The number of rows, holes and colors can be changed in `src/Mastermind/appsettings.json`.

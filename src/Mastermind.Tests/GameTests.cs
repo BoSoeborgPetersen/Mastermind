@@ -106,6 +106,50 @@ public class GameTests
     }
 
     [TestMethod]
+    public void WithoutEmptyHoles_OnlyAFullRowCanBeConfirmed()
+    {
+        game.HolesCanBeEmpty = false;
+        Assert.IsFalse(game.Colors.Any(c => c.Value == 0));
+        Assert.IsFalse(game.Solution.Any(p => p.Value == 0));
+
+        RowVM row = ActiveRow;
+        foreach (PegVM hole in row.Holes)
+        {
+            row.ConfirmCommand.Execute(row);
+            Assert.AreSame(row, ActiveRow);
+            Assert.IsFalse(row.CanConfirm);
+            Click(hole);
+            Click(game.Colors[0]);
+        }
+
+        Assert.IsTrue(row.CanConfirm);
+        row.ConfirmCommand.Execute(row);
+        Assert.AreSame(game.Rows[^2], ActiveRow);
+        Assert.IsFalse(ActiveRow.CanConfirm);
+    }
+
+    [TestMethod]
+    public void ChangingARule_StartsANewGame()
+    {
+        game = new GameVM(config, new Random(1));
+        Play(1, 1, 1, 1);
+        game.ColorsCanRepeat = false;
+        Assert.AreSame(game.Rows[^1], ActiveRow);
+        Assert.HasCount(4, game.Solution.Select(p => p.Value).Distinct());
+
+        Play(1, 1, 1, 1);
+        game.HolesCanBeEmpty = false;
+        Assert.AreSame(game.Rows[^1], ActiveRow);
+    }
+
+    [TestMethod]
+    public void MoreHolesThanColors_MustHaveRepeats()
+    {
+        Assert.IsTrue(new GameVM(config with { FieldCount = 6 }, new Random(1)).CanChooseRepeats);
+        Assert.IsFalse(new GameVM(config with { FieldCount = 7 }, new Random(1)).CanChooseRepeats);
+    }
+
+    [TestMethod]
     public void Settings_HaveABorderColorForEveryColor()
     {
         Assert.IsGreaterThanOrEqualTo(config.FieldColors.Length, config.BorderColors.Length);
@@ -132,7 +176,7 @@ public class GameTests
         for (int i = 0; i < colors.Length; i++)
         {
             Click(row.Holes[i]);
-            Click(game.Colors[colors[i]]);
+            Click(game.Colors.Single(c => c.Value == colors[i]));
         }
         row.ConfirmCommand.Execute(row);
         return string.Concat(row.Pins.Select(p => p.Value));

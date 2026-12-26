@@ -14,4 +14,6 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         (AppWindow.Presenter as OverlappedPresenter)?.Maximize();
     }
+
+    public static double Fade(bool isEnabled) => isEnabled ? 1 : 0.3;
 }

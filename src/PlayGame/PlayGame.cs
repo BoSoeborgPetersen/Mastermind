@@ -4,7 +4,8 @@
 #:property PublishAot=false
 
 // Plays Mastermind through its real window: finds the buttons with UI Automation, clicks them with the
-// mouse, and reads the pegs from the screen. Plays one game to a win and one to a loss.
+// mouse, and reads the pegs from the screen. Plays one game to a win, one to a loss, and one to a win
+// without repeated colors and empty holes.
 //
 // The board size is read from the appsettings.json next to Mastermind.exe.
 //
@@ -57,18 +58,29 @@ try
     Win(firstRow);
     Lose(firstRow);
 
+    Click(Find("Colors can repeat").First());
+    Click(Find("Holes can be empty").First());
+    WaitFor("the other rules to start a new game, where an empty row can't be confirmed",
+        () => ActiveRowY() == firstRow && Find("Confirm row") is [var confirm] && !confirm.Current.IsEnabled);
+    Win(firstRow, otherRules: true);
+
     app.Refresh();
     Check(!app.HasExited, "the app is still running");
-    Console.WriteLine("Played a won and a lost game without problems.");
+    Console.WriteLine("Played all games without problems.");
     return 0;
 
-    void Win(double firstRow)
+    void Win(double firstRow, bool otherRules = false)
     {
         StartNewGame(firstRow);
         // Always guess the first code that fits all answers so far. With 4 fields this needs at most 9 guesses, and with 6 rarely more than 10.
         List<int[]> candidates = [[]];
         for (int i = 0; i < fieldCount; i++) candidates = [.. from code in candidates from color in Enumerable.Range(0, 7) select (int[])[.. code, color]];
         int[] guess = [.. Enumerable.Range(0, fieldCount).Select(i => Math.Max(0, i - fieldCount / 2 + 1))];
+        if (otherRules)
+        {
+            candidates.RemoveAll(c => c.Contains(0) || c.Distinct().Count() < fieldCount);
+            guess = candidates[0];
+        }
         for (int row = 1; ; row++)
         {
             Check(row <= rowCount, $"the code is solved within {rowCount} rows");
@@ -81,7 +93,7 @@ try
         }
         WaitFor("'Solved' to appear", () => Find("Solved").Count == 1);
         Thread.Sleep(300);
-        Save("3-solved");
+        Save(otherRules ? "5-solved-with-other-rules" : "3-solved");
         CheckGameOver();
         Check(Find("Not solved").Count == 0, "'Not solved' is not shown");
         Check(SolutionPegs().SequenceEqual(guess), "the revealed solution is the winning guess");
@@ -123,7 +135,7 @@ try
             if (colors[i] == 0) continue;
             Click(row[i]);
             WaitFor("the color picker to open", PickerIsOpen);
-            Click(Find("Color")[colors[i]]);
+            Click(Find("Color")[^(7 - colors[i])]); // Counted from the end, because the empty hole isn't always there.
             WaitFor("the color picker to close", () => !PickerIsOpen());
             WaitFor($"hole {i + 1} to become {(Peg)colors[i]}", () => ReadPeg(row[i]) == colors[i]);
         }

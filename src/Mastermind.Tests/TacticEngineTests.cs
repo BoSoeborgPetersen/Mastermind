@@ -43,6 +43,25 @@ public class TacticEngineTests
     }
 
     [TestMethod]
+    [DataRow(true, true, 7 * 7 * 7 * 7)]
+    [DataRow(true, false, 6 * 6 * 6 * 6)]
+    [DataRow(false, true, 7 * 6 * 5 * 4)]
+    [DataRow(false, false, 6 * 5 * 4 * 3)]
+    public void EveryCodeThatTheRulesAllow_CanBeTheSolution(bool colorsCanRepeat, bool holesCanBeEmpty, int expected)
+    {
+        HashSet<string> codes = [];
+        for (int i = 0; i < 100_000; i++)
+        {
+            engine.New(colorsCanRepeat, holesCanBeEmpty);
+            codes.Add(string.Concat(engine.Solution));
+        }
+
+        Assert.HasCount(expected, codes);
+        Assert.IsTrue(holesCanBeEmpty || !codes.Any(c => c.Contains('0')));
+        Assert.IsTrue(colorsCanRepeat || codes.All(c => c.Distinct().Count() == 4));
+    }
+
+    [TestMethod]
     public void NoRowCanBeProcessedAfterTheGame()
     {
         engine.ProcessRow(engine.Solution);
