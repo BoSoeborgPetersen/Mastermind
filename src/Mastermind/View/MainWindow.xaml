@@ -43,7 +43,7 @@
             <Grid MinHeight="880" ColumnDefinitions="588, auto, 80, 588">
                 <Image Source="/Image/Coffee.png" MaxWidth="300" Margin="20" VerticalAlignment="Top" HorizontalAlignment="Left"/>
                 <Grid Grid.Column="1" ColumnDefinitions="120, *" RowDefinitions="auto, auto" Background="Sienna" VerticalAlignment="Center">
-                    <Button Style="{StaticResource PlainButtonStyle}" Command="{x:Bind VM.NewCommand}" AutomationProperties.Name="New game">
+                    <Button VerticalAlignment="Top" Style="{StaticResource PlainButtonStyle}" Command="{x:Bind VM.NewCommand}" AutomationProperties.Name="New game">
                         <Image Source="/Image/Restart.png" Width="120" Height="120"/>
                     </Button>
                     <!-- Aligned from the right, like the rows, so the solution is always above the holes. -->
