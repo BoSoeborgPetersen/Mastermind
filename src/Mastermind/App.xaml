@@ -9,9 +9,10 @@
             </ResourceDictionary.MergedDictionaries>
 
             <SolidColorBrush x:Key="BrassBrush" Color="#F3D9A4"/>
-            <SolidColorBrush x:Key="InkBrush" Color="#2B3350"/>
-            <!-- The board has the wood of the table, stained darker. -->
-            <SolidColorBrush x:Key="StainBrush" Color="#B8331A0C"/>
+            <SolidColorBrush x:Key="PrintBrush" Color="#3A2A1C"/>
+            <Color x:Key="SystemAccentColorDark1">#1F6B50</Color>
+            <!-- Lies over the wood, so that everything on the board is easy to see. -->
+            <SolidColorBrush x:Key="StainBrush" Color="#80341C0E"/>
             <LinearGradientBrush x:Key="BrassPlateBrush" StartPoint="0, 0" EndPoint="0, 1">
                 <GradientStop Offset="0" Color="#B9803F"/>
                 <GradientStop Offset="0.5" Color="#9A6530"/>

@@ -6,7 +6,7 @@
     Title="Mastermind">
     <Grid x:Name="Table" PreviewKeyDown="OnKeyDown">
         <Grid.Background>
-            <ImageBrush ImageSource="/Image/Table.jpg" Stretch="UniformToFill"/>
+            <ImageBrush ImageSource="/Image/Felt.jpg" Stretch="UniformToFill"/>
         </Grid.Background>
         <Grid.Resources>
             <ItemsPanelTemplate x:Key="Horizontal">
@@ -74,13 +74,10 @@
                     </Button>
                 </Grid>
             </DataTemplate>
-            <Style x:Key="NoteCheckBoxStyle" TargetType="CheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}">
-                <Setter Property="FontFamily" Value="Segoe Print"/>
-                <Setter Property="FontSize" Value="17"/>
-                <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
-                <Setter Property="MinHeight" Value="0"/>
-                <Setter Property="Height" Value="25.74"/>
-                <Setter Property="Padding" Value="8, 0, 0, 0"/>
+            <Style x:Key="RuleStyle" TargetType="CheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}">
+                <Setter Property="FontFamily" Value="Georgia"/>
+                <Setter Property="FontSize" Value="18"/>
+                <Setter Property="Foreground" Value="{StaticResource PrintBrush}"/>
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
             </Style>
         </Grid.Resources>
@@ -98,15 +95,15 @@
 
         <!-- Scales the scene to the window. It grows with the board, so everything is always visible. -->
         <Viewbox Margin="0, 32, 0, 0">
-            <Grid Padding="30, 10, 30, 40" ColumnSpacing="40" ColumnDefinitions="260, auto, 600">
-                <Image Source="/Image/Coffee.png" VerticalAlignment="Top" Margin="0, 30, 0, 0"/>
+            <Grid Padding="30, 10, 30, 40" ColumnSpacing="40" ColumnDefinitions="330, auto, 470">
+                <Image Source="/Image/Cup.png" VerticalAlignment="Top" Margin="-60, -30, -60, 0"/>
 
                 <Grid Grid.Column="1" VerticalAlignment="Center">
                     <Border CornerRadius="28" Background="#70000000" Margin="-3, 12, -3, -12"/>
                     <Border CornerRadius="32" Background="#30000000" Margin="-9, 10, -9, -20"/>
                     <Border CornerRadius="24">
                         <Border.Background>
-                            <ImageBrush ImageSource="/Image/Table.jpg" Stretch="UniformToFill"/>
+                            <ImageBrush ImageSource="/Image/Walnut.jpg" Stretch="UniformToFill"/>
                         </Border.Background>
                     </Border>
                     <StackPanel CornerRadius="24" Padding="20" Background="{StaticResource StainBrush}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="2">
@@ -148,31 +145,109 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- The lines on the paper are 25.74 units apart, and the first one is 107 units from the top. -->
+                <!-- A printed card with the rules. -->
                 <Grid Grid.Column="2" VerticalAlignment="Center">
-                    <Image Source="/Image/Notepad.png"/>
-                    <TextBlock Text="How to play" FontFamily="Segoe Print" FontSize="32" Foreground="{StaticResource InkBrush}" Margin="126, 44, 0, 0"/>
-                    <StackPanel Margin="126, 107, 16, 0">
-                        <TextBlock FontFamily="Segoe Print" FontSize="17" Foreground="{StaticResource InkBrush}" LineHeight="25.74" LineStackingStrategy="BlockLineHeight">
-                            Find the colors of the secret code,<LineBreak/>
-                            and the order that they are in.<LineBreak/><LineBreak/>
-                            1. Pick a color for every hole.<LineBreak/>
-                            2. Check the guess with the green button.<LineBreak/>
-                            3. The pins tell how close you are:<LineBreak/>
-                            <Run Text="      &#x25CF;  right color in the right place"/><LineBreak/>
-                            <Run Text="      &#x25CB;  right color in the wrong place"/><LineBreak/>
-                            They don't tell which hole they are about!<LineBreak/><LineBreak/>
-                            <Underline>Keyboard</Underline><LineBreak/>
-                            Number: pick a color<LineBreak/>
-                            Left and right: move<LineBreak/>
-                            Backspace: erase<LineBreak/>
-                            Enter: check the guess<LineBreak/>
-                            F2: new game<LineBreak/><LineBreak/>
-                            <Underline>House rules</Underline> (changing one starts a new game)
-                        </TextBlock>
-                        <CheckBox Style="{StaticResource NoteCheckBoxStyle}" Content="Colors can repeat" IsChecked="{x:Bind VM.ColorsCanRepeat, Mode=TwoWay}" IsEnabled="{x:Bind VM.CanChooseRepeats}"/>
-                        <CheckBox Style="{StaticResource NoteCheckBoxStyle}" Content="Holes can be empty" IsChecked="{x:Bind VM.HolesCanBeEmpty, Mode=TwoWay}"/>
-                    </StackPanel>
+                    <Border CornerRadius="18" Background="#30000000" Margin="-5, 6, -5, -14"/>
+                    <Border CornerRadius="16" Background="#60000000" Margin="-1, 6, -1, -7"/>
+                    <Border CornerRadius="14" Padding="10">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0, 0" EndPoint="0.4, 1">
+                                <GradientStop Offset="0" Color="#FDF8EA"/>
+                                <GradientStop Offset="1" Color="#EFE3C8"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Border CornerRadius="8" BorderBrush="#B98F4A" BorderThickness="2" Padding="3">
+                            <Border CornerRadius="5" BorderBrush="#80B98F4A" BorderThickness="1" Padding="28, 22">
+                                <StackPanel Spacing="12">
+                                    <StackPanel.Resources>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="FontFamily" Value="Georgia"/>
+                                            <Setter Property="FontSize" Value="18"/>
+                                            <Setter Property="Foreground" Value="{StaticResource PrintBrush}"/>
+                                        </Style>
+                                        <Style x:Key="HeadingStyle" TargetType="TextBlock">
+                                            <Setter Property="FontFamily" Value="Georgia"/>
+                                            <Setter Property="FontSize" Value="17"/>
+                                            <Setter Property="CharacterSpacing" Value="120"/>
+                                            <Setter Property="Foreground" Value="#8A5F22"/>
+                                        </Style>
+                                        <Style x:Key="KeyStyle" TargetType="Border">
+                                            <Setter Property="CornerRadius" Value="6"/>
+                                            <Setter Property="Padding" Value="9, 4"/>
+                                            <Setter Property="Background" Value="White"/>
+                                            <Setter Property="BorderBrush" Value="#A8946C"/>
+                                            <Setter Property="BorderThickness" Value="1, 1, 1, 3"/>
+                                            <Setter Property="HorizontalAlignment" Value="Left"/>
+                                        </Style>
+                                        <Style x:Key="KeyTextStyle" TargetType="TextBlock">
+                                            <Setter Property="FontSize" Value="14"/>
+                                            <Setter Property="Foreground" Value="{StaticResource PrintBrush}"/>
+                                        </Style>
+                                    </StackPanel.Resources>
+                                    <TextBlock Text="How to play" FontSize="34" HorizontalAlignment="Center"/>
+                                    <Grid ColumnDefinitions="*, auto, *" ColumnSpacing="12" Margin="0, 0, 0, 6">
+                                        <Rectangle Height="1" Fill="#B98F4A"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                            <Ellipse Width="9" Height="9" Fill="Crimson"/>
+                                            <Ellipse Width="9" Height="9" Fill="Gold"/>
+                                            <Ellipse Width="9" Height="9" Fill="RoyalBlue"/>
+                                            <Ellipse Width="9" Height="9" Fill="ForestGreen"/>
+                                        </StackPanel>
+                                        <Rectangle Grid.Column="2" Height="1" Fill="#B98F4A"/>
+                                    </Grid>
+                                    <TextBlock Text="Find the colors of the secret code, and the order that they are in." TextWrapping="Wrap" TextAlignment="Center" FontStyle="Italic" Margin="0, 0, 0, 6"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <TextBlock Text="1" FontSize="24" Foreground="#A8772E" Width="16"/>
+                                        <TextBlock Text="Pick a color for every hole." VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <TextBlock Text="2" FontSize="24" Foreground="#A8772E" Width="16"/>
+                                        <TextBlock Text="Check the guess with the green button." VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <TextBlock Text="3" FontSize="24" Foreground="#A8772E" Width="16"/>
+                                        <TextBlock Text="The pins tell how close you are:" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="28, 0, 0, 0">
+                                        <Grid Width="20" Height="20">
+                                            <Ellipse Fill="#50000000" Margin="0, 2, 0, -2"/>
+                                            <Ellipse Fill="Black"/>
+                                            <Ellipse Fill="{StaticResource PegShadeBrush}"/>
+                                        </Grid>
+                                        <TextBlock Text="right color in the right place" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="28, 0, 0, 0">
+                                        <Grid Width="20" Height="20">
+                                            <Ellipse Fill="#50000000" Margin="0, 2, 0, -2"/>
+                                            <Ellipse Fill="White"/>
+                                            <Ellipse Fill="{StaticResource PegShadeBrush}"/>
+                                        </Grid>
+                                        <TextBlock Text="right color in the wrong place" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Text="They don't tell which hole they are about!" FontSize="16" FontStyle="Italic" Margin="28, 0, 0, 0"/>
+                                    <TextBlock Text="KEYBOARD" Style="{StaticResource HeadingStyle}" Margin="0, 12, 0, 0"/>
+                                    <Grid ColumnDefinitions="auto, *, auto, *" RowDefinitions="auto, auto, auto" ColumnSpacing="12" RowSpacing="8">
+                                        <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource KeyStyle}"><TextBlock Text="0 – 9" Style="{StaticResource KeyTextStyle}"/></Border>
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="pick a color" VerticalAlignment="Center"/>
+                                        <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource KeyStyle}"><TextBlock Text="Enter" Style="{StaticResource KeyTextStyle}"/></Border>
+                                        <TextBlock Grid.Row="0" Grid.Column="3" Text="check" VerticalAlignment="Center"/>
+                                        <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource KeyStyle}"><TextBlock Text="←  →" Style="{StaticResource KeyTextStyle}"/></Border>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="move" VerticalAlignment="Center"/>
+                                        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource KeyStyle}"><TextBlock Text="F2" Style="{StaticResource KeyTextStyle}"/></Border>
+                                        <TextBlock Grid.Row="1" Grid.Column="3" Text="new game" VerticalAlignment="Center"/>
+                                        <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource KeyStyle}"><TextBlock Text="Backspace" Style="{StaticResource KeyTextStyle}"/></Border>
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="erase" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <TextBlock Text="HOUSE RULES" Style="{StaticResource HeadingStyle}" Margin="0, 12, 0, 0"/>
+                                    <StackPanel>
+                                        <CheckBox Style="{StaticResource RuleStyle}" Content="Colors can repeat" IsChecked="{x:Bind VM.ColorsCanRepeat, Mode=TwoWay}" IsEnabled="{x:Bind VM.CanChooseRepeats}"/>
+                                        <CheckBox Style="{StaticResource RuleStyle}" Content="Holes can be empty" IsChecked="{x:Bind VM.HolesCanBeEmpty, Mode=TwoWay}"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Changing a rule starts a new game." FontSize="16" FontStyle="Italic"/>
+                                </StackPanel>
+                            </Border>
+                        </Border>
+                    </Border>
                 </Grid>
             </Grid>
         </Viewbox>

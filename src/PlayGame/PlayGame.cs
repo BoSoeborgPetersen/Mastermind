@@ -175,7 +175,7 @@ try
     List<AutomationElement> ActiveRow() => [.. FindId("Hole").Where(e => e.Current.IsEnabled).OrderBy(e => e.Current.BoundingRectangle.X)];
     double ActiveRowY() => ActiveRow().FirstOrDefault()?.Current.BoundingRectangle.Y ?? 0;
     string Status() => FindId("Status").Single().Current.Name;
-    List<int> SolutionPegs() => [.. FindId("Hole").Take(fieldCount).Select(e => ReadPegOn(Color.FromArgb(47, 27, 11), e))];
+    List<int> SolutionPegs() => [.. FindId("Hole").Take(fieldCount).Select(e => ReadPegOn(Color.FromArgb(38, 23, 13), e))];
 }
 catch (Exception e)
 {
@@ -206,7 +206,7 @@ static string Score(int[] a, int[] b)
     return new string('2', black) + new string('1', total - black) + new string('0', a.Length - total);
 }
 
-static int ReadPeg(AutomationElement hole) => ReadPegOn(Color.FromArgb(100, 65, 35), hole);
+static int ReadPeg(AutomationElement hole) => ReadPegOn(Color.FromArgb(86, 58, 37), hole);
 
 // A hole button is 60 units wide, with a 44 unit peg around a 20 unit hole. The pixel between the edges of those shows the peg, or the board.
 static int ReadPegOn(Color board, AutomationElement hole)
@@ -218,7 +218,7 @@ static int ReadPegOn(Color board, AutomationElement hole)
 // The answer pins are in two rows, 25 units apart, and fill one column at a time. They are 20 units wide, around an 8 unit hole.
 static string ReadAnswer(double centerX, double centerY, double unit, int count) =>
     string.Concat(Enumerable.Range(0, count).Select(i => ReadColor(
-        centerX + (i / 2 - ((count + 1) / 2 - 1) / 2.0) * 25 * unit, centerY + ((i % 2 - 0.5) * 25 + 6.5) * unit, Color.FromArgb(84, 48, 20)) switch
+        centerX + (i / 2 - ((count + 1) / 2 - 1) / 2.0) * 25 * unit, centerY + ((i % 2 - 0.5) * 25 + 6.5) * unit, Color.FromArgb(70, 42, 24)) switch
     {
         Peg.Empty => 0,
         Peg.White => 1,

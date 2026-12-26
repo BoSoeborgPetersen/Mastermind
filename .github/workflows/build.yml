@@ -78,7 +78,7 @@ jobs:
       - name: Install it again
         run: powershell -ExecutionPolicy Bypass -File install.ps1
 
-      # The game always uses light mode, because its images are made for that.
+      # The game always uses light mode, because its colors are made for that.
       - name: Turn on dark mode in Windows
         run: Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize AppsUseLightTheme 0
 
