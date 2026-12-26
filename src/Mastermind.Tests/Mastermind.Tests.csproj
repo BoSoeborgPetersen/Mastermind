@@ -11,7 +11,7 @@
     uses only work inside a running WinUI app. WinUIStandIns.cs replaces those few types.
   -->
 	<ItemGroup>
-		<Compile Include="..\Mastermind\*VM.cs;..\Mastermind\AppConfig.cs" LinkBase="App" />
+		<Compile Include="..\Mastermind\*VM.cs;..\Mastermind\AppConfig.cs;..\Mastermind\TacticEngine.cs" LinkBase="App" />
 		<None Include="..\Mastermind\appsettings.json" Link="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 

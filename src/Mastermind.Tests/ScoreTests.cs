@@ -19,7 +19,7 @@ public class ScoreTests
                 for (int i = 0; i < 4; i++) if (codes[b][i] == codes[s][i]) black++;
                 for (int c = 0; c < colors; c++) total += Math.Min(counts[b][c], counts[s][c]);
 
-                if (GameVM.Score(codes[b], codes[s]) != (black, total - black))
+                if (TacticEngine.Score(codes[b], codes[s]) != (black, total - black))
                     Assert.Fail($"Wrong score for bid {string.Concat(codes[b])} against solution {string.Concat(codes[s])}.");
             }
         }

@@ -10,7 +10,7 @@ namespace Mastermind;
 public partial class GameVM : ObservableObject
 {
     private readonly AppConfig config;
-    private readonly Random random;
+    private readonly TacticEngine engine;
     private readonly Brush[] fills, borders, pinFills;
 
     [ObservableProperty]
@@ -29,27 +29,20 @@ public partial class GameVM : ObservableObject
 
     public GameVM(AppConfig config, Random random)
     {
-        (this.config, this.random) = (config, random);
+        this.config = config;
+        engine = new(config.FieldCount, config.RowCount, config.FieldColors.Length, random);
         (fills, borders, pinFills) = (ToBrushes(config.FieldColors), ToBrushes(config.BorderColors), ToBrushes(config.AnswerColors));
         Solution = Holes();
         Colors = [.. fills.Select((_, i) => new PegVM(fills, borders, "Color", PickColorCommand) { Value = i })];
         New();
     }
 
-    /// <summary>Black = correct color and position, white = correct color in the wrong position.</summary>
-    public static (int Black, int White) Score(int[] bid, int[] solution)
-    {
-        int black = bid.Zip(solution).Count(p => p.First == p.Second);
-        // Remove uses up each solution color as it is matched, so this counts the common colors in any position.
-        List<int> unmatched = [.. solution];
-        return (black, bid.Count(unmatched.Remove) - black);
-    }
-
     [RelayCommand, MemberNotNull(nameof(Rows))]
     private void New()
     {
+        engine.New();
         (SelectedHole, Result) = (null, "");
-        foreach (var peg in Solution) peg.Value = random.Next(fills.Length);
+        foreach (var (peg, color) in Solution.Zip(engine.Solution)) peg.Value = color;
         Rows = [.. Enumerable.Range(1, config.RowCount).Reverse().Select(i => new RowVM(i, Holes(SelectHoleCommand), Pegs(pinFills), ConfirmCommand))];
         Rows[^1].IsCurrent = true;
     }
@@ -69,17 +62,15 @@ public partial class GameVM : ObservableObject
     {
         (SelectedHole, row.IsCurrent) = (null, false);
 
-        var (black, white) = Score(Values(row.Holes), Values(Solution));
+        var (black, white) = engine.ProcessRow([.. row.Holes.Select(h => h.Value)]);
         for (int i = 0; i < black + white; i++) row.Pins[i].Value = i < black ? 2 : 1;
 
-        if (black == config.FieldCount) Result = "Solved";
-        else if (row.Number == config.RowCount) Result = "Not solved";
-        else Rows[^(row.Number + 1)].IsCurrent = true;
+        if (engine.State is GameState.InProgress) Rows[^(engine.ActiveRow + 1)].IsCurrent = true;
+        else Result = engine.State is GameState.Solved ? "Solved" : "Not solved";
     }
 
     private PegVM[] Holes(ICommand? command = null) => Pegs(fills, "Pick color", command);
     private PegVM[] Pegs(Brush[] fills, string name = "", ICommand? command = null) =>
         [.. Enumerable.Range(0, config.FieldCount).Select(_ => new PegVM(fills, borders, name, command))];
-    private static int[] Values(PegVM[] pegs) => [.. pegs.Select(p => p.Value)];
     private static Brush[] ToBrushes(string[] colors) => [.. colors.Select(c => (Brush)XamlBindingHelper.ConvertValue(typeof(Brush), c))];
 }
