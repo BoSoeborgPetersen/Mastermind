@@ -34,3 +34,11 @@ dotnet test src/Mastermind.Tests
 ```
 
 The number of rows, holes and colors can be changed in `src/Mastermind/appsettings.json`.
+
+## Artwork
+
+The pictures and icons are made by the scripts in `artwork`. To change one, edit its script and run it with [uv](https://docs.astral.sh/uv/), for example:
+
+```bash
+uv run artwork/cup.py
+```
