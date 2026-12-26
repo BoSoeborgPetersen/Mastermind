@@ -11,10 +11,10 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
-using Microsoft.UI.Xaml.Shapes;
 using Windows.System;
 using Windows.UI;
 using Windows.UI.ViewManagement;
+using Rectangle = Microsoft.UI.Xaml.Shapes.Rectangle;
 
 namespace Mastermind.View;
 
