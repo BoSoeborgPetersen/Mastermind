@@ -1,4 +1,5 @@
-[assembly: DoNotParallelize] // The view models share WeakReferenceMessenger.Default.
+using Mastermind.Config;
+using Mastermind.ViewModel;
 
 namespace Mastermind.Tests;
 
@@ -7,9 +8,8 @@ public class GameTests
 {
     private static readonly int[] Solution = [1, 2, 3, 4];
 
-    private readonly AppConfig config = new(new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("appsettings.json").Build());
-    private GameBoardVM board = null!;
-    private ColorPickerVM picker = null!;
+    private readonly AppConfig config = AppConfig.Load();
+    private GameVM game = null!;
 
     [TestInitialize]
     public void Initialize() => StartGame(Solution);
@@ -17,22 +17,22 @@ public class GameTests
     [TestMethod]
     public void NewGame_ActivatesOnlyTheBottomRow()
     {
-        Assert.IsTrue(board.GameInProgress);
-        Assert.HasCount(config.RowCount, board.Bids);
-        Assert.AreSame(board.Bids[^1], ActiveBid);
-        Assert.AreEqual(1, ActiveBid.Number);
+        Assert.IsTrue(game.InProgress);
+        Assert.HasCount(config.RowCount, game.Rows);
+        Assert.AreSame(game.Rows[^1], ActiveRow);
+        Assert.AreEqual(1, ActiveRow.Number);
     }
 
     [TestMethod]
-    public void PickingAColor_FillsTheSelectedFieldAndClosesThePicker()
+    public void PickingAColor_FillsTheSelectedHoleAndClosesThePicker()
     {
-        ActiveBid.Fields[2].SelectCommand.Execute(null);
-        Assert.IsTrue(picker.Show);
+        Click(ActiveRow.Holes[2]);
+        Assert.IsTrue(game.IsPicking);
 
-        picker.ColorOptions[5].SelectCommand.Execute(null);
+        Click(game.Colors[5]);
 
-        Assert.IsFalse(picker.Show);
-        Assert.AreEqual(5, ActiveBid.Fields[2].Value);
+        Assert.IsFalse(game.IsPicking);
+        Assert.AreEqual(5, ActiveRow.Holes[2].Value);
     }
 
     [TestMethod]
@@ -54,18 +54,14 @@ public class GameTests
     public void WrongBid_ActivatesTheNextRow()
     {
         Play(4, 3, 2, 1);
-        Assert.AreSame(board.Bids[^2], ActiveBid);
+        Assert.AreSame(game.Rows[^2], ActiveRow);
     }
 
     [TestMethod]
     public void Solving_EndsTheGame()
     {
         Play(Solution);
-
-        Assert.IsTrue(board.IsSolved);
-        Assert.IsFalse(board.IsFailed);
-        Assert.IsFalse(board.GameInProgress);
-        Assert.IsFalse(board.Bids.Any(b => b.IsCurrent || b.ConfirmCommand.CanExecute(null)));
+        AssertGameOver("Solved");
     }
 
     [TestMethod]
@@ -73,76 +69,73 @@ public class GameTests
     {
         for (int i = 1; i < config.RowCount; i++) Play(0, 0, 0, 0);
         Play(Solution);
-
-        Assert.IsTrue(board.IsSolved);
-        Assert.IsFalse(board.IsFailed);
+        AssertGameOver("Solved");
     }
 
     [TestMethod]
     public void UsingAllRows_Fails()
     {
         for (int i = 0; i < config.RowCount; i++) Play(0, 0, 0, 0);
-
-        Assert.IsTrue(board.IsFailed);
-        Assert.IsFalse(board.IsSolved);
-        Assert.IsFalse(board.Bids.Any(b => b.IsCurrent));
+        AssertGameOver("Not solved");
     }
 
     [TestMethod]
     public void ConfirmedRow_CanNoLongerBeRecolored()
     {
-        BidVM bid = ActiveBid;
-        bid.Fields[0].SelectCommand.Execute(null);
-        bid.ConfirmCommand.Execute(null);
+        RowVM row = ActiveRow;
+        Click(row.Holes[0]);
+        row.ConfirmCommand.Execute(row);
 
-        Assert.IsFalse(picker.Show);
-        picker.ColorOptions[5].SelectCommand.Execute(null);
-        Assert.AreEqual(0, bid.Fields[0].Value);
+        Assert.IsFalse(game.IsPicking);
+        Click(game.Colors[5]);
+        Assert.AreEqual(0, row.Holes[0].Value);
     }
 
     [TestMethod]
     public void Restarting_ResetsTheBoardAndClosesThePicker()
     {
         Play(4, 3, 2, 1);
-        ActiveBid.Fields[0].SelectCommand.Execute(null);
+        Click(ActiveRow.Holes[0]);
 
-        board.NewCommand.Execute(null);
+        game.NewCommand.Execute(null);
 
-        Assert.IsFalse(picker.Show);
-        Assert.IsTrue(board.GameInProgress);
-        Assert.AreSame(board.Bids[^1], ActiveBid);
-        Assert.IsTrue(board.Bids.SelectMany(b => b.Fields).All(f => f.Value == 0));
-        Assert.IsTrue(board.Answers.SelectMany(a => a.Fields).All(f => f.Value == 0));
+        Assert.IsFalse(game.IsPicking);
+        Assert.IsTrue(game.InProgress);
+        Assert.AreSame(game.Rows[^1], ActiveRow);
+        Assert.IsTrue(game.Rows.SelectMany(r => r.Holes.Concat(r.Pins)).All(p => p.Value == 0));
     }
 
     [TestMethod]
     public void Settings_HaveABorderColorForEveryColor()
     {
-        Assert.IsGreaterThanOrEqualTo(config.FieldColors.Count, config.BorderColors.Count);
+        Assert.IsGreaterThanOrEqualTo(config.FieldColors.Length, config.BorderColors.Length);
         Assert.HasCount(3, config.AnswerColors);
     }
 
-    private BidVM ActiveBid => board.Bids.Single(b => b.IsCurrent);
+    private RowVM ActiveRow => game.Rows.Single(r => r.IsCurrent);
 
-    private void StartGame(params int[] solution)
+    private void StartGame(params int[] solution) => game = new GameVM(config, new FixedRandom(solution));
+
+    private static void Click(PegVM peg) => peg.Command!.Execute(peg);
+
+    private void AssertGameOver(string result)
     {
-        WeakReferenceMessenger.Default.Reset();
-        board = new GameBoardVM(config, new TacticEngine(config, new FixedRandom(solution)));
-        picker = new ColorPickerVM(config);
+        Assert.AreEqual(result, game.Result);
+        Assert.IsFalse(game.InProgress);
+        Assert.IsFalse(game.Rows.Any(r => r.IsCurrent));
     }
 
     /// <summary>Plays the active row and returns its answer pins: 2 = black, 1 = white, 0 = none.</summary>
     private string Play(params int[] colors)
     {
-        BidVM bid = ActiveBid;
-        AnswerVM answer = board.Answers[board.Bids.IndexOf(bid)];
+        RowVM row = ActiveRow;
         for (int i = 0; i < colors.Length; i++)
         {
-            bid.Fields[i].SelectCommand.Execute(null);
-            picker.ColorOptions[colors[i]].SelectCommand.Execute(null);
+            Click(row.Holes[i]);
+            Click(game.Colors[colors[i]]);
         }
-        bid.ConfirmCommand.Execute(null);
-        return string.Concat(answer.Fields.Select(f => f.Value));
+        row.ConfirmCommand.Execute(row);
+        return string.Concat(row.Pins.Select(p => p.Value));
     }
 
     private static int[] Digits(string s) => [.. s.Select(c => c - '0')];

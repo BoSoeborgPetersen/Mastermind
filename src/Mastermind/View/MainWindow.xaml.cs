@@ -1,12 +1,16 @@
-﻿namespace Mastermind.View;
+﻿using Mastermind.Config;
+using Mastermind.ViewModel;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+
+namespace Mastermind.View;
 
 public sealed partial class MainWindow : Window
 {
-    public MainVM VM { get; }
+    public GameVM VM { get; } = new(AppConfig.Load(), Random.Shared);
 
-    public MainWindow(MainVM vm)
+    public MainWindow()
     {
-        VM = vm;
         InitializeComponent();
         (AppWindow.Presenter as OverlappedPresenter)?.Maximize();
     }
