@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  test:
     # Pull requests from this repository are already covered by the push event.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: windows-latest
@@ -23,14 +23,6 @@ jobs:
 
       - name: Test game logic
         run: dotnet test src/Mastermind.Tests
-
-      - name: Build MSIX package
-        run: |
-          dotnet build src/Mastermind -c Release -p:Platform=x64 -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $package = Get-ChildItem src/Mastermind -Recurse -Filter Mastermind*.msix
-          if (!$package) { throw 'No MSIX package was created.' }
-          $package.FullName
 
       # Includes the Windows App Runtime, because it isn't installed on the runner.
       - name: Build unpackaged app
@@ -60,5 +52,46 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: screenshots
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: ignore
+
+  test-installed:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Install the app
+        run: powershell -ExecutionPolicy Bypass -File install.ps1
+
+      - name: Install it again
+        run: powershell -ExecutionPolicy Bypass -File install.ps1
+
+      # The game always uses light mode, because its images are made for that.
+      - name: Turn on dark mode in Windows
+        run: Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize AppsUseLightTheme 0
+
+      - name: Play a test game in the installed app
+        run: |
+          [xml]$manifest = Get-Content src/Mastermind/Package.appxmanifest
+          $package = Get-AppxPackage $manifest.Package.Identity.Name
+          if (!$package) { throw 'The app is not installed.' }
+          $package.PackageFullName
+          dotnet run src/PlayGame/PlayGame.cs -- "$($package.PackageFamilyName)!App" "$env:RUNNER_TEMP/screenshots"
+
+      - name: Show application errors
+        if: failure()
+        run: Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2 } -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List ProviderName, Message
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-installed
           path: ${{ runner.temp }}/screenshots
           if-no-files-found: ignore
