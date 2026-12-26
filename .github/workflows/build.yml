@@ -41,6 +41,16 @@ jobs:
           $exe = Get-ChildItem src/Mastermind/bin/x64/Debug -Recurse -Filter Mastermind.exe | Select-Object -First 1
           dotnet run src/PlayGame/PlayGame.cs -- $exe.FullName "$env:RUNNER_TEMP/screenshots"
 
+      - name: Play a test game on a bigger board
+        run: |
+          $exe = Get-ChildItem src/Mastermind/bin/x64/Debug -Recurse -Filter Mastermind.exe | Select-Object -First 1
+          $file = Join-Path $exe.DirectoryName appsettings.json
+          $settings = Get-Content $file -Raw | ConvertFrom-Json
+          $settings.FieldCount = 6
+          $settings.RowCount = 13
+          $settings | ConvertTo-Json | Set-Content $file
+          dotnet run src/PlayGame/PlayGame.cs -- $exe.FullName "$env:RUNNER_TEMP/screenshots/bigger-board"
+
       - name: Show application errors
         if: failure()
         run: Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2 } -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List ProviderName, Message
