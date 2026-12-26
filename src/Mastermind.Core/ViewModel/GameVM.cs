@@ -4,8 +4,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mastermind.Config;
 using Mastermind.Engine;
-using Microsoft.UI.Xaml.Markup;
-using Microsoft.UI.Xaml.Media;
 
 namespace Mastermind.ViewModel;
 
@@ -13,7 +11,6 @@ public partial class GameVM : ObservableObject
 {
     private readonly AppConfig config;
     private readonly TacticEngine engine;
-    private readonly Brush[] fills, borders, pinFills;
 
     [ObservableProperty]
     public partial RowVM[] Rows { get; private set; }
@@ -33,9 +30,8 @@ public partial class GameVM : ObservableObject
     {
         this.config = config;
         engine = new(config.FieldCount, config.RowCount, config.FieldColors.Length, random);
-        (fills, borders, pinFills) = (ToBrushes(config.FieldColors), ToBrushes(config.BorderColors), ToBrushes(config.AnswerColors));
         Solution = Holes();
-        Colors = [.. fills.Select((_, i) => new PegVM(fills, borders, "Color", PickColorCommand) { Value = i })];
+        Colors = [.. config.FieldColors.Select((_, i) => new PegVM(config.FieldColors, config.BorderColors, "Color", PickColorCommand) { Value = i })];
         New();
     }
 
@@ -45,7 +41,7 @@ public partial class GameVM : ObservableObject
         engine.New();
         (SelectedHole, Result) = (null, "");
         foreach (var (peg, color) in Solution.Zip(engine.Solution)) peg.Value = color;
-        Rows = [.. Enumerable.Range(1, config.RowCount).Reverse().Select(i => new RowVM(i, Holes(SelectHoleCommand), Pegs(pinFills), ConfirmCommand))];
+        Rows = [.. Enumerable.Range(1, config.RowCount).Reverse().Select(i => new RowVM(i, Holes(SelectHoleCommand), Pegs(config.AnswerColors), ConfirmCommand))];
         Rows[^1].IsCurrent = true;
     }
 
@@ -71,8 +67,7 @@ public partial class GameVM : ObservableObject
         else Result = engine.State is GameState.Solved ? "Solved" : "Not solved";
     }
 
-    private PegVM[] Holes(ICommand? command = null) => Pegs(fills, "Pick color", command);
-    private PegVM[] Pegs(Brush[] fills, string name = "", ICommand? command = null) =>
-        [.. Enumerable.Range(0, config.FieldCount).Select(_ => new PegVM(fills, borders, name, command))];
-    private static Brush[] ToBrushes(string[] colors) => [.. colors.Select(c => (Brush)XamlBindingHelper.ConvertValue(typeof(Brush), c))];
+    private PegVM[] Holes(ICommand? command = null) => Pegs(config.FieldColors, "Pick color", command);
+    private PegVM[] Pegs(string[] fills, string name = "", ICommand? command = null) =>
+        [.. Enumerable.Range(0, config.FieldCount).Select(_ => new PegVM(fills, config.BorderColors, name, command))];
 }

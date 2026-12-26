@@ -10,5 +10,6 @@
     <Platform Solution="*|x86" Project="x86" />
     <Deploy />
   </Project>
+  <Project Path="Mastermind.Core/Mastermind.Core.csproj" />
   <Project Path="Mastermind.Tests/Mastermind.Tests.csproj" />
 </Solution>
