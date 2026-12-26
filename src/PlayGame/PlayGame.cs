@@ -2,10 +2,11 @@
 #:property UseWPF=true
 #:property UseWindowsForms=true
 #:property PublishAot=false
-#:property Nullable=enable
 
 // Plays Mastermind through its real window: finds the buttons with UI Automation, clicks them with the
 // mouse, and reads the pegs from the screen. Plays one game to a win and one to a loss.
+//
+// The board size is read from the appsettings.json next to Mastermind.exe.
 //
 // Usage: dotnet run src/PlayGame/PlayGame.cs -- <path to Mastermind.exe> <screenshot folder>
 // Don't use the mouse while it runs.
@@ -14,10 +15,17 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Windows.Automation;
 
 SetProcessDpiAwarenessContext(-4); // Per monitor, so that UI Automation, mouse and screenshots use the same pixels.
 Directory.CreateDirectory(args[1]);
+
+using JsonDocument settings = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0]))!, "appsettings.json")));
+int fieldCount = settings.RootElement.GetProperty("FieldCount").GetInt32();
+int rowCount = settings.RootElement.GetProperty("RowCount").GetInt32();
+string solved = new('2', fieldCount);
+Console.WriteLine($"Playing with {fieldCount} fields and {rowCount} rows.");
 
 using Process app = Process.Start(new ProcessStartInfo(Path.GetFullPath(args[0])) { WorkingDirectory = Path.GetTempPath() })!;
 try
@@ -25,7 +33,7 @@ try
     WaitFor("the window to open", () => { app.Refresh(); return app.MainWindowHandle != 0; }, seconds: 60);
     AutomationElement window = AutomationElement.FromHandle(app.MainWindowHandle);
     Check(app.MainWindowTitle == "Mastermind", $"the window title is '{app.MainWindowTitle}'");
-    WaitFor("the board to appear", () => ActiveRow().Count == 4);
+    WaitFor("the board to appear", () => ActiveRow().Count == fieldCount);
     SetForegroundWindow(app.MainWindowHandle);
     Thread.Sleep(1000);
     Save("1-start");
@@ -57,15 +65,16 @@ try
     void Win(double firstRow)
     {
         StartNewGame(firstRow);
-        // Always guess the first code that fits all answers so far. From 0012 this needs at most 9 guesses.
-        List<int[]> candidates = [.. from i in Enumerable.Range(0, 7 * 7 * 7 * 7) select new[] { i / 343, i / 49 % 7, i / 7 % 7, i % 7 }];
-        int[] guess = [0, 0, 1, 2];
+        // Always guess the first code that fits all answers so far. With 4 fields this needs at most 9 guesses, and with 6 rarely more than 10.
+        List<int[]> candidates = [[]];
+        for (int i = 0; i < fieldCount; i++) candidates = [.. from code in candidates from color in Enumerable.Range(0, 7) select (int[])[.. code, color]];
+        int[] guess = [.. Enumerable.Range(0, fieldCount).Select(i => Math.Max(0, i - fieldCount / 2 + 1))];
         for (int row = 1; ; row++)
         {
-            Check(row <= 10, "the code is solved within 10 rows");
+            Check(row <= rowCount, $"the code is solved within {rowCount} rows");
             string answer = Play(guess);
             Console.WriteLine($"  Row {row}: {string.Join(' ', guess.Select(c => (Peg)c))} -> {answer}");
-            if (answer == "2222") break;
+            if (answer == solved) break;
             candidates.RemoveAll(c => Score(c, guess) != answer);
             Check(candidates.Count > 0, "the answers are consistent");
             guess = candidates[0];
@@ -81,10 +90,10 @@ try
     void Lose(double firstRow)
     {
         StartNewGame(firstRow);
-        // A code can consist of four empty holes, so start over in the rare case that this solves it.
-        for (int row = 1; row <= 10; row++)
+        // A code can consist of only empty holes, so start over in the rare case that this solves it.
+        for (int row = 1; row <= rowCount; row++)
         {
-            if (Play([0, 0, 0, 0]) != "2222") continue;
+            if (Play(new int[fieldCount]) != solved) continue;
             StartNewGame(firstRow);
             row = 0;
         }
@@ -99,7 +108,7 @@ try
     void StartNewGame(double firstRow)
     {
         Click(Find("New game").Single());
-        WaitFor("the new game to start", () => ActiveRow().Count == 4 && ActiveRowY() == firstRow
+        WaitFor("the new game to start", () => ActiveRow().Count == fieldCount && ActiveRowY() == firstRow
             && Find("Solved").Count == 0 && Find("Not solved").Count == 0);
         Thread.Sleep(300);
         Check(ActiveRow().All(b => ReadPeg(b) == 0), "the first row is empty in a new game");
@@ -123,7 +132,7 @@ try
         Click(Find("Confirm row").Single());
         WaitFor("the row to be confirmed", () => ActiveRow().Count == 0 || ActiveRowY() < y);
         Thread.Sleep(300);
-        return ReadAnswer(row[0]);
+        return ReadAnswer(row[0], fieldCount);
     }
 
     void CheckGameOver()
@@ -141,7 +150,7 @@ try
     List<AutomationElement> ActiveRow() => [.. Find("Pick color").Where(e => e.Current.IsEnabled)];
     double ActiveRowY() => ActiveRow().FirstOrDefault()?.Current.BoundingRectangle.Y ?? 0;
     bool PickerIsOpen() => Find("Color").Count > 0;
-    List<int> SolutionPegs() => [.. Find("Pick color").Take(4).Select(ReadPeg)];
+    List<int> SolutionPegs() => [.. Find("Pick color").Take(fieldCount).Select(ReadPeg)];
 }
 catch (Exception e)
 {
@@ -159,7 +168,7 @@ static string Score(int[] a, int[] b)
 {
     int black = a.Zip(b).Count(p => p.First == p.Second);
     int total = Enumerable.Range(0, 7).Sum(c => Math.Min(a.Count(x => x == c), b.Count(x => x == c)));
-    return new string('2', black) + new string('1', total - black) + new string('0', 4 - total);
+    return new string('2', black) + new string('1', total - black) + new string('0', a.Length - total);
 }
 
 // A hole button is 60 units wide, with a 40 unit peg around a 20 unit hole. The pixel between the edges of those shows the peg.
@@ -169,12 +178,12 @@ static int ReadPeg(AutomationElement hole)
     return (int)ReadColor(r.X + r.Width / 2, r.Y + r.Height / 2 + r.Width / 60 * 14);
 }
 
-// The 4 answer pins are 30 units apart, left of the holes. They are 20 units wide, around a 10 unit hole.
-static string ReadAnswer(AutomationElement firstHole)
+// The answer pins are 30 units apart, ending 4 units left of the holes. They are 20 units wide, around a 10 unit hole.
+static string ReadAnswer(AutomationElement firstHole, int count)
 {
     var r = firstHole.Current.BoundingRectangle;
     double unit = r.Width / 60;
-    return string.Concat(Enumerable.Range(0, 4).Select(i => ReadColor(r.X + (30 - 140 + 30 * i) * unit, r.Y + r.Height / 2 + 7 * unit) switch
+    return string.Concat(Enumerable.Range(0, count).Select(i => ReadColor(r.X + (30 * (i - count) + 11) * unit, r.Y + r.Height / 2 + 7 * unit) switch
     {
         Peg.Empty => 0,
         Peg.White => 1,
