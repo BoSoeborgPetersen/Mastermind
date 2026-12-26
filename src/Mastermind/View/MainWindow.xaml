@@ -53,9 +53,9 @@
             <DataTemplate x:Key="Row" x:DataType="vm:RowVM">
                 <Grid Height="58" Opacity="{x:Bind v:MainWindow.RowOpacity(IsCurrent, IsConfirmed), Mode=OneWay}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition MinWidth="90"/>
+                        <ColumnDefinition MinWidth="100"/>
                         <ColumnDefinition Width="auto"/>
-                        <ColumnDefinition MinWidth="90"/>
+                        <ColumnDefinition MinWidth="100"/>
                     </Grid.ColumnDefinitions>
                     <Border Grid.ColumnSpan="3" CornerRadius="29" Background="#38FFDFA8" BorderBrush="#70FFDFA8" BorderThickness="1" Visibility="{x:Bind IsCurrent, Mode=OneWay}"/>
                     <TextBlock Text="{x:Bind Number}" FontFamily="Georgia" FontSize="24" Foreground="{StaticResource BrassBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
