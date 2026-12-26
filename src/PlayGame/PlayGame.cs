@@ -8,7 +8,7 @@
 //
 // The board size is read from the appsettings.json next to Mastermind.exe.
 //
-// Usage: dotnet run src/PlayGame/PlayGame.cs -- <path to Mastermind.exe> <screenshot folder>
+// Usage: dotnet run src/PlayGame/PlayGame.cs -- <path to Mastermind.exe, or <package family name>!App if it is installed> <screenshot folder>
 // Don't use the mouse while it runs.
 
 using System.Diagnostics;
@@ -21,16 +21,16 @@ using System.Windows.Automation;
 SetProcessDpiAwarenessContext(-4); // Per monitor, so that UI Automation, mouse and screenshots use the same pixels.
 Directory.CreateDirectory(args[1]);
 
-using JsonDocument settings = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0]))!, "appsettings.json")));
-int fieldCount = settings.RootElement.GetProperty("FieldCount").GetInt32();
-int rowCount = settings.RootElement.GetProperty("RowCount").GetInt32();
-string solved = new('2', fieldCount);
-Console.WriteLine($"Playing with {fieldCount} fields and {rowCount} rows.");
-
-using Process app = Process.Start(new ProcessStartInfo(Path.GetFullPath(args[0])) { WorkingDirectory = Path.GetTempPath() })!;
+using Process app = StartApp(args[0]);
 try
 {
     WaitFor("the window to open", () => { app.Refresh(); return app.MainWindowHandle != 0; }, seconds: 60);
+    using JsonDocument settings = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(app.MainModule!.FileName)!, "appsettings.json")));
+    int fieldCount = settings.RootElement.GetProperty("FieldCount").GetInt32();
+    int rowCount = settings.RootElement.GetProperty("RowCount").GetInt32();
+    string solved = new('2', fieldCount);
+    Console.WriteLine($"Playing with {fieldCount} fields and {rowCount} rows.");
+
     AutomationElement window = AutomationElement.FromHandle(app.MainWindowHandle);
     Check(app.MainWindowTitle == "Mastermind", $"the window title is '{app.MainWindowTitle}'");
     WaitFor("the board to appear", () => ActiveRow().Count == fieldCount);
@@ -156,12 +156,22 @@ catch (Exception e)
 {
     Save("failed");
     app.Refresh();
-    Console.Error.WriteLine(app.HasExited ? $"FAILED: the app exited with code {app.ExitCode}. {e.Message}" : $"FAILED: {e.Message}");
+    Console.Error.WriteLine($"FAILED: {(app.HasExited ? "the app exited. " : "")}{e.Message}");
     return 1;
 }
 finally
 {
     if (!app.HasExited) app.Kill();
+}
+
+static Process StartApp(string app)
+{
+    if (!app.EndsWith("!App")) return Process.Start(new ProcessStartInfo(Path.GetFullPath(app)) { WorkingDirectory = Path.GetTempPath() })!;
+
+    Process.Start("explorer.exe", $@"shell:AppsFolder\{app}").Dispose(); // Like the Start menu does.
+    Process[] started = [];
+    WaitFor("the app to start", () => (started = Process.GetProcessesByName("Mastermind")) is not [], seconds: 60);
+    return started[0];
 }
 
 static string Score(int[] a, int[] b)

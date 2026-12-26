@@ -15,7 +15,19 @@ Requires Windows 10 1809 (build 17763) or later and the .NET 11 SDK, or Visual S
 
   `WindowsPackageType=None` is needed, because the project is packaged as MSIX by default. The matching Windows App Runtime must be installed.
 
-The game logic tests run on any platform:
+## Install
+
+To install the app without the Microsoft Store, open a terminal as administrator in this folder, and run:
+
+```bash
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+This builds the app, signs it with a certificate that it creates for you, and makes this computer trust that certificate. Uninstall the app like any other app. The certificate then stays in *Trusted People*, where `certlm.msc` can remove it.
+
+## Test
+
+The game itself is in `Mastermind.Core`, which doesn't depend on Windows, so its tests run on any platform:
 
 ```bash
 dotnet test src/Mastermind.Tests
