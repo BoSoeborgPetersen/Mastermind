@@ -7,13 +7,69 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
-            <!-- A button that only shows its content, but still supports click, keyboard, focus and accessibility. -->
+
+            <SolidColorBrush x:Key="BrassBrush" Color="#F3D9A4"/>
+            <SolidColorBrush x:Key="InkBrush" Color="#2B3350"/>
+            <!-- The board has the wood of the table, stained darker. -->
+            <SolidColorBrush x:Key="StainBrush" Color="#B8331A0C"/>
+            <LinearGradientBrush x:Key="BrassPlateBrush" StartPoint="0, 0" EndPoint="0, 1">
+                <GradientStop Offset="0" Color="#B9803F"/>
+                <GradientStop Offset="0.5" Color="#9A6530"/>
+                <GradientStop Offset="1" Color="#7A4C22"/>
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="EdgeBrush" StartPoint="0, 0" EndPoint="0, 1">
+                <GradientStop Offset="0" Color="#80FFD9A0"/>
+                <GradientStop Offset="0.1" Color="#30FFD9A0"/>
+                <GradientStop Offset="1" Color="#90000000"/>
+            </LinearGradientBrush>
+            <!-- Something cut into the board: dark at the top, and light on the bottom edge. -->
+            <LinearGradientBrush x:Key="CutEdgeBrush" StartPoint="0, 0" EndPoint="0, 1">
+                <GradientStop Offset="0" Color="#C0000000"/>
+                <GradientStop Offset="0.6" Color="#40000000"/>
+                <GradientStop Offset="1" Color="#60FFD9A0"/>
+            </LinearGradientBrush>
+            <RadialGradientBrush x:Key="PegShadeBrush" Center="0.36, 0.3" GradientOrigin="0.36, 0.3" RadiusX="0.75" RadiusY="0.75">
+                <GradientStop Offset="0" Color="#80FFFFFF"/>
+                <GradientStop Offset="0.4" Color="#10FFFFFF"/>
+                <GradientStop Offset="0.65" Color="#10000000"/>
+                <GradientStop Offset="1" Color="#80000000"/>
+            </RadialGradientBrush>
+            <LinearGradientBrush x:Key="PegEdgeBrush" StartPoint="0, 0" EndPoint="0, 1">
+                <GradientStop Offset="0" Color="#90FFFFFF"/>
+                <GradientStop Offset="1" Color="#30FFFFFF"/>
+            </LinearGradientBrush>
+
+            <!-- A button that only shows its content, which reacts to the mouse. -->
             <Style x:Key="PlainButtonStyle" TargetType="Button">
-                <Setter Property="HorizontalAlignment" Value="Center"/>
+                <Setter Property="UseSystemFocusVisuals" Value="True"/>
+                <Setter Property="AllowFocusOnInteraction" Value="False"/>
+                <Setter Property="CornerRadius" Value="30"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}"/>
+                            <ContentPresenter x:Name="Presenter" Background="Transparent" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" RenderTransformOrigin="0.5, 0.5">
+                                <ContentPresenter.RenderTransform>
+                                    <CompositeTransform x:Name="Scale"/>
+                                </ContentPresenter.RenderTransform>
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal"/>
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Scale.ScaleX" Value="1.1"/>
+                                                <Setter Target="Scale.ScaleY" Value="1.1"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Scale.ScaleX" Value="0.94"/>
+                                                <Setter Target="Scale.ScaleY" Value="0.94"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled"/>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </ContentPresenter>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>

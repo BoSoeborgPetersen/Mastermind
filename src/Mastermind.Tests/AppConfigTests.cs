@@ -6,7 +6,7 @@ namespace Mastermind.Tests;
 [TestClass]
 public class AppConfigTests
 {
-    private const string Valid = """{ "FieldCount": 4, "RowCount": 10, "FieldColors": ["Red"], "BorderColors": ["Black"], "AnswerColors": ["White"] }""";
+    private const string Valid = """{ "FieldCount": 4, "RowCount": 10, "FieldColors": ["Red"], "AnswerColors": ["White"] }""";
 
     [TestMethod]
     public void ValidSettings_AreRead() => Assert.AreEqual(10, AppConfig.Parse(Valid).RowCount);
