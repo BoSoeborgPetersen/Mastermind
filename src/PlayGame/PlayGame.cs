@@ -2,7 +2,6 @@
 #:property UseWPF=true
 #:property UseWindowsForms=true
 #:property PublishAot=false
-#:property Nullable=enable
 
 // Plays Mastermind through its real window: finds the buttons with UI Automation, clicks them with the
 // mouse, and reads the pegs from the screen. Plays one game to a win and one to a loss.
