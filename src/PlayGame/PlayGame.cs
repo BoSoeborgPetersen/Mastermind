@@ -41,13 +41,13 @@ try
     Save("1-start");
 
     double firstRow = ActiveRowY();
-    Check(FindId("Color").Count == 7, "there are 7 colors");
+    Check(Colors().Count == 7, "there are 7 colors");
 
     Click(ActiveRow()[2]);
-    Click(FindId("Color")[5]);
+    Click(Colors()[5]);
     WaitFor("the clicked hole to be filled", () => ReadPeg(ActiveRow()[2]) == 5);
     Check(ActiveRow()[2].Current.Name == "Hole 3: crimson", "a screen reader can tell what is in the hole");
-    Click(FindId("Color")[6]);
+    Click(Colors()[6]);
     WaitFor("the next hole to be filled", () => ReadPeg(ActiveRow()[3]) == 6);
     Thread.Sleep(300);
     Save("2-picking");
@@ -125,7 +125,7 @@ try
     string Play(int[] colors) => PlayRow(colors, () =>
     {
         // The next hole is selected after each color.
-        foreach (int color in colors) Click(FindId("Color")[color]);
+        foreach (int color in colors) Click(Colors()[color]);
         WaitForPegs(colors);
         Click(FindCheckButton().Single());
         SetCursorPos(0, 0); // So that no tooltip covers the pegs.
@@ -170,7 +170,9 @@ try
             .OrderBy(e => e.Current.BoundingRectangle.Y).ThenBy(e => e.Current.BoundingRectangle.X)];
 
     List<AutomationElement> FindCheckButton() => Find("Check the guess");
-    List<AutomationElement> ActiveRow() => [.. FindId("Hole").Where(e => e.Current.IsEnabled)];
+    // Only sorted from left to right, because the one below the mouse is bigger, so it starts higher.
+    List<AutomationElement> Colors() => [.. FindId("Color").OrderBy(e => e.Current.BoundingRectangle.X)];
+    List<AutomationElement> ActiveRow() => [.. FindId("Hole").Where(e => e.Current.IsEnabled).OrderBy(e => e.Current.BoundingRectangle.X)];
     double ActiveRowY() => ActiveRow().FirstOrDefault()?.Current.BoundingRectangle.Y ?? 0;
     string Status() => FindId("Status").Single().Current.Name;
     List<int> SolutionPegs() => [.. FindId("Hole").Take(fieldCount).Select(e => ReadPegOn(Color.FromArgb(47, 27, 11), e))];
