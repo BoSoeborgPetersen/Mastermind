@@ -1,4 +1,4 @@
-﻿namespace Mastermind;
+﻿namespace Mastermind.Engine;
 
 public enum GameState { InProgress, Solved, Failed }
 

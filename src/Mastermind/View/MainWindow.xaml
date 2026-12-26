@@ -1,7 +1,7 @@
-﻿<Window x:Class="Mastermind.MainWindow"
+﻿<Window x:Class="Mastermind.View.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:vm="using:Mastermind"
+    xmlns:vm="using:Mastermind.ViewModel"
     Title="Mastermind">
     <Grid>
         <Grid.Background>

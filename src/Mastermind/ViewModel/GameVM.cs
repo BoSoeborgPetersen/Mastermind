@@ -2,10 +2,12 @@
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Mastermind.Config;
+using Mastermind.Engine;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 
-namespace Mastermind;
+namespace Mastermind.ViewModel;
 
 public partial class GameVM : ObservableObject
 {

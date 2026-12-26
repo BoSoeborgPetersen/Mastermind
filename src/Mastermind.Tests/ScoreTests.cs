@@ -1,3 +1,5 @@
+using Mastermind.Engine;
+
 namespace Mastermind.Tests;
 
 [TestClass]

@@ -2,7 +2,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Media;
 
-namespace Mastermind;
+namespace Mastermind.ViewModel;
 
 public partial class PegVM(Brush[] _fills, Brush[] _borders, string _name = "", ICommand? _command = null) : ObservableObject
 {

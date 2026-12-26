@@ -1,3 +1,6 @@
+using Mastermind.Config;
+using Mastermind.ViewModel;
+
 namespace Mastermind.Tests;
 
 [TestClass]

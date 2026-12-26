@@ -1,7 +1,9 @@
-﻿using Microsoft.UI.Windowing;
+﻿using Mastermind.Config;
+using Mastermind.ViewModel;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 
-namespace Mastermind;
+namespace Mastermind.View;
 
 public sealed partial class MainWindow : Window
 {

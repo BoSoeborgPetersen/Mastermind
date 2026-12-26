@@ -1,6 +1,6 @@
 ﻿using System.Text.Json;
 
-namespace Mastermind;
+namespace Mastermind.Config;
 
 public record AppConfig(int FieldCount, int RowCount, string[] FieldColors, string[] BorderColors, string[] AnswerColors)
 {

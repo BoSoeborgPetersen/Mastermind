@@ -1,7 +1,7 @@
 ﻿using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Mastermind;
+namespace Mastermind.ViewModel;
 
 public partial class RowVM(int _number, PegVM[] _holes, PegVM[] _pins, ICommand _confirmCommand) : ObservableObject
 {
